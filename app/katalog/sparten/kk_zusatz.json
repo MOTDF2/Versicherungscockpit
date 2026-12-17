@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "kk_zusatz",
+  "name": "Krankenkasse Zusatzversicherung",
+  "gruppe": "Gesundheit",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Zusatzversicherung",
+      "VVG",
+      "halbprivat",
+      "Spitalzusatz",
+      "ambulante Zusatz",
+      "Zahnversicherung"
+    ]
+  },
+  "felder": [
+    {
+      "key": "versichertePerson",
+      "label": "Versicherte Person",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "produkte",
+      "label": "Produkte",
+      "typ": "liste",
+      "pflicht": true
+    },
+    {
+      "key": "spitalabteilung",
+      "label": "Spitalabteilung",
+      "typ": "auswahl",
+      "pflicht": false,
+      "optionen": [
+        "keine",
+        "allgemein_ganze_schweiz",
+        "halbprivat",
+        "privat",
+        "flex"
+      ]
+    },
+    {
+      "key": "praemieMonat",
+      "label": "Prämie pro Monat",
+      "typ": "chf",
+      "pflicht": true
+    },
+    {
+      "key": "wartefristen",
+      "label": "Wartefristen",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "vorbehalte",
+      "label": "Vorbehalte (Ausschlüsse)",
+      "typ": "text",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "spital_allgemein_ganze_schweiz",
+    "spital_halbprivat_privat",
+    "zahnbehandlung",
+    "sehhilfen",
+    "komplementaermedizin",
+    "medikamente_nicht_kassenpflichtig",
+    "praevention_fitness",
+    "heilungskosten_ausland",
+    "rettung_transport",
+    "reise_annullation",
+    "reise_assistance"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Nie kündigen, bevor die neue Zusatzversicherung schriftlich bestätigt ist (Gesundheitsprüfung, Vorbehalte).",
+    "Reise- und Auslandleistungen mit Kreditkarten und Mitgliedschaften abgleichen (Doppeldeckung).",
+    "Limiten pro Jahr und Kostenbeteiligung je Produkt erfassen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Im Ausland: Assistance-Nummer des Versicherers anrufen, bevor teure Behandlungen beginnen (ausser Lebensgefahr).",
+      "Bei geplantem Spitaleintritt: Abteilung und Kostengutsprache klären."
+    ]
+  },
+  "schadenCheckliste": [
+    "Originalrechnungen und Arztberichte einreichen.",
+    "Auslandrechnungen mit Übersetzung oder Erklärung der Leistung einreichen.",
+    "Limiten und Selbstbehalte laut Produkt prüfen."
+  ]
+}

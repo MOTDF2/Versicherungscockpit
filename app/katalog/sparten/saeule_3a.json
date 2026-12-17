@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "saeule_3a",
+  "name": "Säule 3a (gebundene Vorsorge)",
+  "gruppe": "Einkommen und Vorsorge",
+  "gesetz": "BVV 3 / VVG",
+  "art": "summe",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Säule 3a",
+      "gebundene Vorsorge",
+      "Vorsorgekonto",
+      "Vorsorgepolice",
+      "BVV 3"
+    ]
+  },
+  "felder": [
+    {
+      "key": "anbieter",
+      "label": "Anbieter",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "typ",
+      "label": "Typ",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "bank",
+        "versicherung",
+        "wertschriften"
+      ]
+    },
+    {
+      "key": "jahresEinzahlung",
+      "label": "Einzahlung pro Jahr",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "todesfallsumme",
+      "label": "Todesfallsumme (nur Versicherung)",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "praemienbefreiung",
+      "label": "Prämienbefreiung bei Erwerbsunfähigkeit",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "vertragsende",
+      "label": "Vertragsende",
+      "typ": "datum",
+      "pflicht": false
+    },
+    {
+      "key": "beguenstigung",
+      "label": "Begünstigung",
+      "typ": "text",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "vorsorge_sparen",
+    "todesfall_kapital",
+    "erwerbsunfaehigkeit_rente",
+    "praemienbefreiung"
+  ],
+  "kuendigungsregel": [
+    {
+      "wenn": {
+        "==": [
+          {
+            "var": "details.typ"
+          },
+          "versicherung"
+        ]
+      },
+      "regel": "leben"
+    },
+    {
+      "wenn": null,
+      "regel": "vertraglich"
+    }
+  ],
+  "pruefhinweise": [
+    "Maximalbetrag 3a pro Jahr ändert sich – aktuellen Wert über den Skill mit Websuche prüfen.",
+    "Versicherungslösung: Rückkaufswert in den ersten Jahren tief; vor Kündigung prüfen.",
+    "Begünstigung aktuell?"
+  ],
+  "notfall": {
+    "anzeigen": false,
+    "sofortmassnahmen": []
+  },
+  "schadenCheckliste": [
+    "Im Leistungsfall: Anbieter informieren, Ausweise und Belege gemäss Vertrag."
+  ]
+}

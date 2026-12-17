@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "leben",
+  "name": "Lebensversicherung",
+  "gruppe": "Einkommen und Vorsorge",
+  "gesetz": "VVG",
+  "art": "summe",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Lebensversicherung",
+      "Todesfallrisiko",
+      "Todesfallkapital",
+      "Erwerbsunfähigkeitsrente",
+      "gemischte Versicherung",
+      "Säule 3b"
+    ]
+  },
+  "felder": [
+    {
+      "key": "art",
+      "label": "Art",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "risiko_todesfall",
+        "gemischt",
+        "erwerbsunfaehigkeit",
+        "fondsgebunden"
+      ]
+    },
+    {
+      "key": "versicherteSumme",
+      "label": "Versicherte Summe",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "rente",
+      "label": "Rente pro Jahr",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "laufzeitBis",
+      "label": "Laufzeit bis",
+      "typ": "datum",
+      "pflicht": false
+    },
+    {
+      "key": "beguenstigte",
+      "label": "Begünstigte",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "praemienbefreiung",
+      "label": "Prämienbefreiung",
+      "typ": "bool",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "todesfall_kapital",
+    "erwerbsunfaehigkeit_rente",
+    "invaliditaet",
+    "praemienbefreiung",
+    "vorsorge_sparen"
+  ],
+  "kuendigungsregel": "leben",
+  "pruefhinweise": [
+    "Summe passt zur heutigen Familien- und Finanzsituation (z. B. Hypothek, Kinder)?",
+    "Begünstigung aktuell?",
+    "Rückkaufswert vor einer Kündigung prüfen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Im Todesfall: Versicherer mit Policen-Nr. informieren; Begünstigte laut Police."
+    ]
+  },
+  "schadenCheckliste": [
+    "Leistungsantrag, Sterbeurkunde oder Arztzeugnis gemäss Vertrag."
+  ]
+}

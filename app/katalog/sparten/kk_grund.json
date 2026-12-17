@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "kk_grund",
+  "name": "Krankenkasse Grundversicherung",
+  "gruppe": "Gesundheit",
+  "gesetz": "KVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "obligatorische Krankenpflegeversicherung",
+      "OKP",
+      "Grundversicherung",
+      "KVG",
+      "Franchise",
+      "Versicherungsmodell"
+    ]
+  },
+  "felder": [
+    {
+      "key": "versichertePerson",
+      "label": "Versicherte Person",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "franchise",
+      "label": "Franchise (CHF)",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        0,
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        1000,
+        1500,
+        2000,
+        2500
+      ]
+    },
+    {
+      "key": "ordentlicheFranchise",
+      "label": "Ordentliche Franchise (Erwachsene 300, Kinder 0)",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "modell",
+      "label": "Versicherungsmodell",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "standard",
+        "hausarzt",
+        "hmo",
+        "telmed",
+        "apotheke",
+        "andere"
+      ]
+    },
+    {
+      "key": "unfalldeckung",
+      "label": "Unfalldeckung",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "eingeschlossen",
+        "sistiert"
+      ]
+    },
+    {
+      "key": "praemieMonat",
+      "label": "Prämie pro Monat",
+      "typ": "chf",
+      "pflicht": true
+    },
+    {
+      "key": "praemienverbilligung",
+      "label": "Prämienverbilligung",
+      "typ": "bool",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "krankheit_ambulant",
+    "spital_allgemein_wohnkanton",
+    "unfall_heilungskosten",
+    "heilungskosten_ausland",
+    "rettung_transport"
+  ],
+  "kuendigungsregel": "kvg_grund",
+  "pruefhinweise": [
+    "Modell und Franchise jährlich prüfen, sobald die neuen Prämien bekannt sind (Herbst).",
+    "Unfalldeckung sistierbar, wenn UVG-Nichtberufsunfalldeckung über den Arbeitgeber besteht.",
+    "Bei Hausarzt-, HMO- oder Telmed-Modell: Erstanlaufstelle einhalten, sonst sind Leistungskürzungen möglich (AVB).",
+    "Im Ausland übernimmt die Grundversicherung Notfälle nur begrenzt – Zusatz- oder Reiseversicherung prüfen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Lebensbedrohlicher Notfall: 144 – Modellvorgaben gelten dann nicht.",
+      "Sonst gemäss Modell zuerst Hausarzt bzw. Telemedizin anrufen.",
+      "Versichertenkarte vorweisen."
+    ]
+  },
+  "schadenCheckliste": [
+    "Rechnungen sammeln und einreichen (Portal/App des Versicherers).",
+    "Bei Unfall: zuerst dem UVG-Versicherer des Arbeitgebers melden, falls versichert.",
+    "Kostengutsprache vor geplanten Spitalaufenthalten einholen."
+  ]
+}

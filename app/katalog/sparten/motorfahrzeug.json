@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "motorfahrzeug",
+  "name": "Motorfahrzeugversicherung",
+  "gruppe": "Fahrzeug",
+  "gesetz": "SVG / VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Motorfahrzeug",
+      "Fahrzeugversicherung",
+      "Kontrollschild",
+      "Kasko",
+      "Teilkasko",
+      "Vollkasko",
+      "Bonusstufe"
+    ]
+  },
+  "felder": [
+    {
+      "key": "kontrollschild",
+      "label": "Kontrollschild",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "fahrzeug",
+      "label": "Fahrzeug (Marke, Modell)",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "erstinverkehrsetzung",
+      "label": "1. Inverkehrsetzung",
+      "typ": "datum",
+      "pflicht": false
+    },
+    {
+      "key": "deckungsart",
+      "label": "Deckungsart",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "haftpflicht",
+        "teilkasko",
+        "vollkasko"
+      ]
+    },
+    {
+      "key": "bonusstufe",
+      "label": "Bonus-/Prämienstufe",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "selbstbehaltKollision",
+      "label": "Selbstbehalt Kollision",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "selbstbehaltTeilkasko",
+      "label": "Selbstbehalt Teilkasko",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "grobfahrlaessigkeitsverzicht",
+      "label": "Verzicht auf Kürzung bei Grobfahrlässigkeit",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "parkschaden",
+      "label": "Parkschaden",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "assistance",
+      "label": "Assistance / Pannenhilfe",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "lenkerEinschraenkung",
+      "label": "Einschränkung Lenker (Alter, Personen)",
+      "typ": "text",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "mfz_haftpflicht",
+    "mfz_diebstahl",
+    "mfz_glasbruch",
+    "mfz_elementar",
+    "mfz_tier_marder",
+    "mfz_vandalismus",
+    "mfz_kollision",
+    "mfz_parkschaden",
+    "mfz_insassen_unfall",
+    "pannenhilfe_assistance",
+    "ersatzfahrzeug",
+    "klausel_grobfahrlaessigkeit",
+    "klausel_neuwert"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Vollkasko bei älterem Fahrzeug noch sinnvoll (Zeitwert vs. Prämie)?",
+    "Lenkereinschränkung stimmt mit tatsächlichen Lenkern überein?",
+    "Pannenhilfe doppelt (z. B. Mitgliedschaft Verkehrsclub)?"
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Unfallstelle sichern, Warndreieck; Verletzte: 144.",
+      "Europäisches Unfallprotokoll ausfüllen, keine Schuld anerkennen.",
+      "Fotos und Zeugen; bei Verletzten oder Streit Polizei 117."
+    ]
+  },
+  "schadenCheckliste": [
+    "Unfallprotokoll und Fotos.",
+    "Offerte/Rechnung der Garage, Abklärung Partnergarage.",
+    "Meldung innert Frist laut AVB."
+  ]
+}

@@ -1,0 +1,105 @@
+// Start, Zustand, Routing (#cockpit, #policen …).
+import { $, el } from "./util/dom.js";
+import { fsaAvailable, gemerkterOrdner, berechtigung, createFsaHost } from "./host/fsa.js";
+import { ladeStandard, kopiereStandard, ladeEigene, merge } from "./data/katalog.js";
+import { istEingerichtet, ladePolicen, eingangDateien } from "./data/ordner.js";
+import { readJson } from "./data/store.js";
+import * as einrichten from "./views/einrichten.js";
+import * as cockpit from "./views/cockpit.js";
+import * as policen from "./views/policen.js";
+import * as einstellungen from "./views/einstellungen.js";
+
+export const APP_VERSION = "0.1.0";
+
+const VIEWS = [
+  ["cockpit", "Cockpit", cockpit],
+  ["policen", "Policen", policen],
+  ["eingang", "Eingang", null, 1],
+  ["matrix", "Deckungsmatrix", null, 2],
+  ["luecken", "Lücken", null, 2],
+  ["fragen", "Fragen", null, 3],
+  ["faelle", "Fälle", null, 3],
+  ["offerten", "Offerten", null, 4],
+  ["fristen", "Fristen", null, 4],
+  ["einstellungen", "Einstellungen", einstellungen],
+  ["einrichten", "Einrichten", einrichten],
+];
+
+/** Gemeinsamer Zustand aller Ansichten. */
+export const app = {
+  host: null,           // freigegebener Datenordner
+  exportHost: null,     // freigegebener Exportordner (optional)
+  status: "start",      // start | kein-fsa | kein-ordner | freigabe-noetig | nicht-eingerichtet | bereit
+  standard: null, katalog: null,
+  policen: [], policenFehler: [], eingang: [], profil: null, einstellungen: null,
+  installPrompt: null,
+};
+
+const ladeJsonHttp = async (p) => { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(`Katalog ${p}: HTTP ${r.status}`); return r.json(); };
+
+export function spartenName(id) { return app.katalog?.sparten.find((s) => s.id === id)?.name ?? id; }
+
+/** Ordner-Freigabe prüfen und Daten laden. */
+export async function laden() {
+  if (!fsaAvailable()) { app.status = "kein-fsa"; return; }
+  const h = await gemerkterOrdner("daten");
+  if (!h) { app.status = "kein-ordner"; return; }
+  if ((await berechtigung(h)) !== "granted") { app.status = "freigabe-noetig"; app.pendingHandle = h; return; }
+  app.host = createFsaHost(h);
+  const eh = await gemerkterOrdner("export");
+  app.exportHost = eh && (await berechtigung(eh)) === "granted" ? createFsaHost(eh) : null;
+  app.exportPending = eh && !app.exportHost ? eh : null;
+  if (!(await istEingerichtet(app.host))) { app.status = "nicht-eingerichtet"; return; }
+  await datenNeuLaden();
+  app.status = "bereit";
+}
+
+export async function datenNeuLaden() {
+  const h = app.host;
+  app.standard ??= await ladeStandard(ladeJsonHttp);
+  await kopiereStandard(h, app.standard, APP_VERSION);
+  app.katalog = merge(app.standard, await ladeEigene(h));
+  const p = await ladePolicen(h);
+  app.policen = p.policen; app.policenFehler = p.fehler;
+  app.eingang = await eingangDateien(h);
+  app.profil = await readJson(h, "_system/profil.json", null);
+  app.einstellungen = await readJson(h, "_system/einstellungen.json", null);
+}
+
+function renderNav(cur) {
+  const zaehler = { policen: app.policen.filter((p) => p.status === "aktiv").length || "", eingang: app.eingang.length || "" };
+  $("#nav").replaceChildren(...VIEWS.map(([id, name, mod, etappe]) => {
+    const a = el("a", { href: "#" + id, className: mod ? "" : "off", title: etappe ? `folgt in Etappe ${etappe}` : null }, el("span", {}, name), el("small", {}, String(zaehler[id] ?? (etappe ? "E" + etappe : ""))));
+    if (id === cur) a.setAttribute("aria-current", "page");
+    return el("li", {}, a);
+  }));
+}
+
+export async function route() {
+  let id = location.hash.slice(1);
+  if (app.status !== "bereit" && id !== "einrichten") id = "einrichten";
+  if (!id) id = "cockpit";
+  const v = VIEWS.find((x) => x[0] === id) ?? VIEWS[0];
+  renderNav(v[0]);
+  const main = $("#view");
+  const kopf = el("div", { id: "meldung" });
+  if (!v[2]) {
+    main.replaceChildren(el("h1", {}, v[1]), el("p", { className: "lead muted" }, `Diese Ansicht folgt in Etappe ${v[3]}.`));
+    return;
+  }
+  try { main.replaceChildren(kopf, ...(await v[2].render(app))); }
+  catch (e) { console.error(e); main.replaceChildren(el("h1", {}, v[1]), el("div", { className: "box box-rot", role: "alert" }, "Fehler: " + e.message)); }
+  main.focus({ preventScroll: true });
+}
+
+async function start() {
+  $("#ver").textContent = "Version " + APP_VERSION;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); app.installPrompt = e; if (location.hash === "#einrichten") route(); });
+  window.addEventListener("hashchange", route);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
+  // Bei Rückkehr ins Fenster neu laden (Eingang prüfen, M2: Polling beim Fokus)
+  window.addEventListener("focus", async () => { if (app.status === "bereit") { await datenNeuLaden().catch(console.error); route(); } });
+  try { await laden(); } catch (e) { console.error(e); app.status = "kein-ordner"; app.startFehler = e.message; }
+  route();
+}
+start();

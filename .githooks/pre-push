@@ -1,0 +1,4 @@
+#!/bin/sh
+# Vor jedem Push: Datenprüfung und Tests. Einrichten mit: git config core.hooksPath .githooks
+node scripts/pruefe-daten.mjs || exit 1
+node tests/app.test.mjs > /dev/null || { echo "Tests fehlgeschlagen – Push abgebrochen"; exit 1; }

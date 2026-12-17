@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "karten_mitgliedschaften",
+  "name": "Kreditkarten und Mitgliedschaften",
+  "gruppe": "Reise",
+  "gesetz": "VVG",
+  "art": "gemischt",
+  "versteckt": true,
+  "erkennung": {
+    "stichworte": [
+      "Kreditkarte",
+      "Kartenversicherung",
+      "Reiseversicherung",
+      "Mitgliedschaft",
+      "Schutzbrief",
+      "Assistance"
+    ]
+  },
+  "felder": [
+    {
+      "key": "herausgeber",
+      "label": "Herausgeber / Organisation",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "produkt",
+      "label": "Karte / Mitgliedschaft",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "bedingungZahlungMitKarte",
+      "label": "Deckung nur bei Zahlung mit der Karte",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "versichertePersonen",
+      "label": "Versicherte Personen",
+      "typ": "liste",
+      "pflicht": false
+    },
+    {
+      "key": "jahresbeitrag",
+      "label": "Jahresbeitrag",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "gueltigBis",
+      "label": "Gültig bis",
+      "typ": "datum",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "reise_annullation",
+    "reise_abbruch",
+    "reise_assistance",
+    "heilungskosten_ausland",
+    "rettung_transport",
+    "reisegepaeck",
+    "mietauto_selbstbehalt",
+    "cyber_online_einkauf",
+    "cyber_zahlungsmittel",
+    "pannenhilfe_assistance"
+  ],
+  "kuendigungsregel": "vertraglich",
+  "pruefhinweise": [
+    "Deckung oft nur, wenn die Reise ganz oder teilweise mit der Karte bezahlt wurde – als «bedingt» erfassen.",
+    "Gilt oft nur für Karteninhaber und Familie im selben Haushalt.",
+    "Versicherungsbedingungen der Karte separat einlesen (stehen nicht im Kartenvertrag)."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Assistance-Nummer der Karte bzw. Organisation anrufen."
+    ]
+  },
+  "schadenCheckliste": [
+    "Zahlungsbeleg mit der Karte.",
+    "Buchungsbestätigung, Arztzeugnis bei Annullierung."
+  ]
+}

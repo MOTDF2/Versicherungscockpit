@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "_hinweis": "Synthetische Beispieldaten für Tests.",
+  "haushalt": {
+    "personen": [
+      {
+        "name": "Max Muster",
+        "rolle": "ich",
+        "geburtsjahr": null
+      },
+      {
+        "name": "Mia Muster",
+        "rolle": "partner",
+        "geburtsjahr": null
+      },
+      {
+        "name": "Kind 1",
+        "rolle": "kind",
+        "geburtsjahr": null
+      },
+      {
+        "name": "Kind 2",
+        "rolle": "kind",
+        "geburtsjahr": null
+      }
+    ]
+  },
+  "wohnen": {
+    "art": "miete",
+    "kanton": "",
+    "hausratNeuwertChf": 95000
+  },
+  "erwerb": {
+    "status": "angestellt",
+    "uvgNichtberufsunfall": true,
+    "kollektivTaggeld": true
+  },
+  "mobilitaet": {
+    "autos": 1,
+    "motorraeder": 0,
+    "velos": 2,
+    "eBikes": 1,
+    "fremdeFahrzeugeLenken": true
+  },
+  "reisen": {
+    "proJahr": 2,
+    "ausserhalbEuropa": true
+  },
+  "besonderes": {
+    "haustiere": [],
+    "wertsachenChf": null,
+    "hobbys": [
+      "Wandern"
+    ],
+    "onlineEinkaeufe": "haeufig"
+  },
+  "geaendert": "2026-12-20"
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Keine Verbindungen nach aussen: alles nur vom eigenen Ursprung (SPEC 8). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Versicherungs-Cockpit</title>
+<meta name="description" content="Persönliches Versicherungs-Cockpit: Policen, Deckungen, Lücken und Fristen aus einem lokalen Ordner. Daten bleiben auf dem eigenen PC.">
+<meta name="theme-color" content="#0b5563">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Ansichten">
+    <div class="brand"><img src="icons/favicon-32.png" alt="" width="32" height="32"><span>Versicherungs-Cockpit</span></div>
+    <ul id="nav"></ul>
+    <p class="ver" id="ver"></p>
+  </nav>
+  <main id="view" tabindex="-1">
+    <p class="muted">Wird geladen …</p>
+    <noscript><p>Diese App braucht JavaScript.</p></noscript>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

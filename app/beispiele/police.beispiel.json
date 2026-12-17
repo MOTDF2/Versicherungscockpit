@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "_hinweis": "Synthetische Beispieldaten für Tests. Keine echten Personen, Nummern oder Versicherer.",
+  "id": "2024-hausrat-musterversicherung-5678",
+  "status": "aktiv",
+  "versicherer": {
+    "name": "Musterversicherung AG",
+    "hotline": "+41 00 000 00 00",
+    "schadenHotline": "+41 00 000 00 01",
+    "assistance24h": "+41 00 000 00 02",
+    "email": "schaden@musterversicherung.example",
+    "web": "https://www.musterversicherung.example",
+    "agent": {
+      "name": "",
+      "telefon": "",
+      "email": ""
+    }
+  },
+  "policeNr": "12.345.678",
+  "versicherungsnehmer": "Max Muster",
+  "versichertePersonen": [
+    "Max Muster",
+    "Mia Muster",
+    "Kind 1",
+    "Kind 2"
+  ],
+  "beginn": "2024-01-01",
+  "ablauf": "2026-12-31",
+  "verlaengerung": "stillschweigend jährlich",
+  "kuendigung": {
+    "regel": "vvg_standard",
+    "vertraglicheFrist": "3 Monate",
+    "naechsterTermin": "2027-12-31",
+    "spaetestensEingang": "2027-09-30",
+    "quelle": {
+      "dokument": "police_2024-01-01_police.pdf",
+      "seite": 1,
+      "ziffer": "",
+      "zitat": "Kündigungsfrist 3 Monate auf Ende Versicherungsjahr"
+    }
+  },
+  "praemie": {
+    "total": 612.4,
+    "periode": "jaehrlich",
+    "faellig": "01.01.",
+    "zahlungsart": "Rechnung"
+  },
+  "praemienVerlauf": [
+    {
+      "jahr": 2024,
+      "total": 598.1
+    },
+    {
+      "jahr": 2025,
+      "total": 605.0
+    },
+    {
+      "jahr": 2026,
+      "total": 612.4
+    }
+  ],
+  "bausteine": [
+    {
+      "sparte": "hausrat",
+      "praemie": 410.2,
+      "details": {
+        "versicherungssumme": 80000,
+        "wert": "neuwert",
+        "versicherterOrt": "Musterstrasse 1, 0000 Musterort",
+        "selbstbehalt": 200,
+        "diebstahlAuswaertsSumme": 2000,
+        "grobfahrlaessigkeitsverzicht": true,
+        "unterversicherungsverzicht": false
+      },
+      "deckungen": [
+        {
+          "risiko": "feuer",
+          "status": "gedeckt",
+          "summe": 80000,
+          "selbstbehalt": 200,
+          "bedingungen": "",
+          "ausschluesse": "",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 5,
+            "ziffer": "B1",
+            "zitat": "Versichert sind Feuer, Rauch, Blitz und Explosion"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": true
+        },
+        {
+          "risiko": "diebstahl_einfach_auswaerts",
+          "status": "gedeckt",
+          "summe": 2000,
+          "selbstbehalt": 200,
+          "bedingungen": "Zusatzdeckung",
+          "ausschluesse": "Velos nur abgeschlossen",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 12,
+            "ziffer": "B3.2",
+            "zitat": "Einfacher Diebstahl auswärts bis zur vereinbarten Summe"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": true
+        },
+        {
+          "risiko": "klausel_grobfahrlaessigkeit",
+          "status": "gedeckt",
+          "summe": null,
+          "selbstbehalt": null,
+          "bedingungen": "",
+          "ausschluesse": "nicht bei Alkohol/Drogen",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 20,
+            "ziffer": "D4",
+            "zitat": "verzichten auf das Recht zur Leistungskürzung"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": false
+        },
+        {
+          "risiko": "elektronik_beschaedigung",
+          "status": "unklar",
+          "summe": null,
+          "selbstbehalt": null,
+          "bedingungen": "",
+          "ausschluesse": "",
+          "quelle": null,
+          "sicherheit": "unsicher",
+          "bestaetigt": false
+        }
+      ]
+    },
+    {
+      "sparte": "privathaftpflicht",
+      "praemie": 202.2,
+      "details": {
+        "garantiesumme": 5000000,
+        "selbstbehalt": 200,
+        "versichertePersonen": [
+          "Max Muster",
+          "Mia Muster",
+          "Kind 1",
+          "Kind 2"
+        ],
+        "mieterschaden": true,
+        "fremdeFahrzeuge": false
+      },
+      "deckungen": [
+        {
+          "risiko": "haftpflicht_privat",
+          "status": "gedeckt",
+          "summe": 5000000,
+          "selbstbehalt": 200,
+          "bedingungen": "",
+          "ausschluesse": "",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 25,
+            "ziffer": "E1",
+            "zitat": "gesetzliche Haftpflicht als Privatperson"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": true
+        },
+        {
+          "risiko": "haftpflicht_mieterschaden",
+          "status": "gedeckt",
+          "summe": 5000000,
+          "selbstbehalt": 200,
+          "bedingungen": "",
+          "ausschluesse": "Abnützung",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 26,
+            "ziffer": "E3",
+            "zitat": "Schäden an gemieteten Räumen"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": true
+        },
+        {
+          "risiko": "haftpflicht_fremdfahrzeug",
+          "status": "nicht_gedeckt",
+          "summe": null,
+          "selbstbehalt": null,
+          "bedingungen": "",
+          "ausschluesse": "",
+          "quelle": {
+            "dokument": "avb_2024-01-01_avb.pdf",
+            "seite": 27,
+            "ziffer": "E5",
+            "zitat": "nur mit Zusatz Lenken fremder Motorfahrzeuge"
+          },
+          "sicherheit": "sicher",
+          "bestaetigt": true
+        }
+      ]
+    }
+  ],
+  "dokumente": [
+    {
+      "datei": "police_2024-01-01_police.pdf",
+      "typ": "police",
+      "gueltigAb": "2024-01-01",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seiten": 3,
+      "scan": false,
+      "eingelesen": "2026-12-20T10:15:00"
+    },
+    {
+      "datei": "avb_2024-01-01_avb.pdf",
+      "typ": "avb",
+      "gueltigAb": "2024-01-01",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "seiten": 32,
+      "scan": false,
+      "eingelesen": "2026-12-20T10:15:00"
+    }
+  ],
+  "notizen": "",
+  "offenePunkte": [
+    "Elektronik-Beschädigung in den AVB prüfen"
+  ],
+  "erstellt": "2026-12-20T10:15:00",
+  "geaendert": "2026-12-20T10:15:00",
+  "geaendertVon": "app"
+}

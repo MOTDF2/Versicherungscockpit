@@ -1,0 +1,18 @@
+{
+  "_hinweis": "Erwartete Befunde für police.beispiel.json + profil.beispiel.json (ohne weitere Policen). Abnahmetest Etappe 2.",
+  "befunde": [
+    "R-HAUSRAT-UNTERVERSICHERUNG",
+    "R-FREMDFAHRZEUG",
+    "R-MFZ-HAFTPFLICHT-FEHLT",
+    "R-KINDER-URTEILSUNFAEHIG",
+    "R-AUSLAND-HEILUNGSKOSTEN",
+    "R-ANNULLATION",
+    "G-UNSICHER"
+  ],
+  "nichtErwartet": [
+    "R-PHV-FEHLT",
+    "R-VELO-OHNE-DECKUNG",
+    "R-GROBFAHRL-HAUSRAT",
+    "R-UVG-KVG-SISTIERUNG"
+  ]
+}

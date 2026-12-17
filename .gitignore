@@ -1,0 +1,21 @@
+# Nur Code ins Repository – nie echte Versicherungsdaten. Das Repository ist ÖFFENTLICH.
+# Der Datenordner liegt ausserhalb des Projekts (z. B. Dokumente\Versicherungen).
+Versicherungen/
+_eingang/
+_system/
+policen/
+offerten/
+faelle/
+archiv/
+_nicht-zugeordnet/
+_papierkorb/
+*.pdf
+*.ics
+*.jsonl
+!tests/fixtures/**/*.pdf
+# Eigene Suchmuster für die Datenprüfung (z. B. eigene Policen-Nummern) – bleiben lokal
+.privat-muster
+node_modules/
+Thumbs.db
+.DS_Store
+desktop.ini

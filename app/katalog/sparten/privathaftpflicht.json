@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "privathaftpflicht",
+  "name": "Privathaftpflichtversicherung",
+  "gruppe": "Haftpflicht",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Privathaftpflicht",
+      "Haftpflicht",
+      "Garantiesumme",
+      "Mieterschaden"
+    ]
+  },
+  "felder": [
+    {
+      "key": "garantiesumme",
+      "label": "Garantiesumme",
+      "typ": "chf",
+      "pflicht": true
+    },
+    {
+      "key": "selbstbehalt",
+      "label": "Selbstbehalt",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "versichertePersonen",
+      "label": "Versicherte Personen",
+      "typ": "liste",
+      "pflicht": false
+    },
+    {
+      "key": "mieterschaden",
+      "label": "Mieterschäden eingeschlossen",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "fremdeFahrzeuge",
+      "label": "Lenken fremder Motorfahrzeuge",
+      "typ": "bool",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "haftpflicht_privat",
+    "haftpflicht_mieterschaden",
+    "haftpflicht_fremdfahrzeug",
+    "haftpflicht_urteilsunfaehige_kinder",
+    "haftpflicht_tierhalter",
+    "haftpflicht_gefaelligkeit",
+    "klausel_grobfahrlaessigkeit"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Garantiesumme ausreichend für Personenschäden?",
+    "Lenken fremder Fahrzeuge (z. B. Auto von Bekannten, Carsharing) eingeschlossen?",
+    "Schäden durch urteilsunfähige Kinder eingeschlossen?"
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Keine Schuld anerkennen und keine Zahlung zusagen – das regelt die Versicherung.",
+      "Personalien der Beteiligten und Fotos festhalten.",
+      "Schaden melden."
+    ]
+  },
+  "schadenCheckliste": [
+    "Hergang sachlich festhalten (wer, was, wann, wo).",
+    "Offerte oder Rechnung der geschädigten Person einholen.",
+    "Meldung mit Belegen einreichen."
+  ]
+}

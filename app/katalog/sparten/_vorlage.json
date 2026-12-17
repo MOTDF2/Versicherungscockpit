@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "_anleitung": [
+    "Kopieren nach Datenordner/_system/katalog/eigene/sparten/<id>.json und ausfüllen.",
+    "id: nur a-z, 0-9 und _ ; darf keine bestehende Standard-Sparte überschreiben, ausser gewollt.",
+    "art: schaden | summe | gemischt (steuert die Doppeldeckungs-Logik).",
+    "risiken: ids aus risiken.json; neue Risiken in eigene/risiken.json ergänzen.",
+    "kuendigungsregel: id aus regeln.json (kvg_grund, vvg_standard, leben, vertraglich) oder Liste [{wenn, regel}].",
+    "felder[].typ: text | zahl | chf | datum | bool | auswahl (mit optionen) | liste.",
+    "Feld _anleitung darf stehen bleiben; die App ignoriert es."
+  ],
+  "id": "reise",
+  "name": "Reiseversicherung",
+  "gruppe": "Reise",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Reiseversicherung",
+      "Annullierungskosten",
+      "Reiseschutz"
+    ]
+  },
+  "felder": [
+    {
+      "key": "geltungsbereich",
+      "label": "Geltungsbereich",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "europa",
+        "weltweit"
+      ]
+    },
+    {
+      "key": "annullationSumme",
+      "label": "Annullierungskosten bis",
+      "typ": "chf",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "reise_annullation",
+    "reise_abbruch",
+    "reise_assistance",
+    "heilungskosten_ausland",
+    "rettung_transport",
+    "reisegepaeck"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Überschneidung mit Krankenkasse-Zusatz und Kreditkarten prüfen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Assistance-Nummer anrufen."
+    ]
+  },
+  "schadenCheckliste": [
+    "Buchungsbestätigung, Arztzeugnis, Belege."
+  ]
+}

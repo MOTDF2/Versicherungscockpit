@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "cyber",
+  "name": "Cyberversicherung (privat)",
+  "gruppe": "Cyber",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Cyber",
+      "Identitätsmissbrauch",
+      "Online-Shopping",
+      "Cybermobbing",
+      "Datenverlust"
+    ]
+  },
+  "felder": [
+    {
+      "key": "versicherungssumme",
+      "label": "Versicherungssumme",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "selbstbehalt",
+      "label": "Selbstbehalt",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "versichertePersonen",
+      "label": "Versicherte Personen",
+      "typ": "liste",
+      "pflicht": false
+    },
+    {
+      "key": "rechtsschutzEnthalten",
+      "label": "Rechtsschutz enthalten",
+      "typ": "bool",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "cyber_identitaetsdiebstahl",
+    "cyber_online_einkauf",
+    "cyber_zahlungsmittel",
+    "cyber_mobbing",
+    "cyber_daten",
+    "recht_internet"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Überschneidungen mit Hausrat-Zusatz, Rechtsschutz (Internet) und Kreditkarten-Schutz prüfen.",
+    "Pflichten laut AVB (z. B. aktuelle Software, sichere Passwörter) kennen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Kartenmissbrauch: Karte sofort sperren (Nummer auf der Kartenrückseite bzw. beim Herausgeber).",
+      "Passwörter ändern, Beweise sichern (Screenshots, E-Mails).",
+      "Anzeige bei der Polizei, dann Versicherung melden."
+    ]
+  },
+  "schadenCheckliste": [
+    "Beweise (Bestellbestätigung, Zahlungsbeleg, Korrespondenz).",
+    "Polizeiliche Anzeige.",
+    "Meldung mit Belegen."
+  ]
+}

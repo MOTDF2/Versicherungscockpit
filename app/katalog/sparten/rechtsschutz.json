@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "rechtsschutz",
+  "name": "Rechtsschutzversicherung",
+  "gruppe": "Recht",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Rechtsschutz",
+      "Privatrechtsschutz",
+      "Verkehrsrechtsschutz",
+      "Wartefrist"
+    ]
+  },
+  "felder": [
+    {
+      "key": "art",
+      "label": "Art",
+      "typ": "auswahl",
+      "pflicht": true,
+      "optionen": [
+        "privat",
+        "verkehr",
+        "kombi"
+      ]
+    },
+    {
+      "key": "versicherungssumme",
+      "label": "Versicherungssumme pro Fall",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "wartefrist",
+      "label": "Wartefrist",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "selbstbehalt",
+      "label": "Selbstbehalt",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "versichertePersonen",
+      "label": "Versicherte Personen",
+      "typ": "liste",
+      "pflicht": false
+    },
+    {
+      "key": "anwaltswahl",
+      "label": "Freie Anwaltswahl",
+      "typ": "text",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "recht_verkehr",
+    "recht_arbeit",
+    "recht_miete",
+    "recht_vertrag",
+    "recht_versicherung",
+    "recht_patient",
+    "recht_nachbar",
+    "recht_internet"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Wartefrist bei neuen Verträgen beachten.",
+    "Rechtsschutz steckt oft auch in Kreditkarten, Mitgliedschaften (Verband, Gewerkschaft) oder Cyberversicherungen – Doppeldeckung prüfen.",
+    "Ausgeschlossene Rechtsgebiete (z. B. Familien- und Erbrecht) kennen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Vor dem Beizug eines Anwalts melden – sonst evtl. keine Kostenübernahme.",
+      "Laufende Fristen (z. B. Einsprache) trotzdem einhalten."
+    ]
+  },
+  "schadenCheckliste": [
+    "Sachverhalt und Unterlagen (Verträge, Korrespondenz) zusammenstellen.",
+    "Fristen notieren.",
+    "Fall melden und Kostengutsprache abwarten."
+  ]
+}

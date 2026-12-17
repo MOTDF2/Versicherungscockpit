@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "stand": "2026-12",
+  "hinweis": "Gesetzliche Regeln mit Quelle und Stand. Vertragliche Regeln aus Police/AVB haben Vorrang, wenn sie für die versicherte Person günstiger sind. Einträge mit verifizieren:true vor der Nutzung prüfen (Skill mit Websuche). Bedingungen in JSON-Logic über den Kontext gemäss DATENMODELL.md Abschnitt 8.",
+
+  "kuendigung": [
+    {
+      "id": "kvg_grund",
+      "titel": "Grundversicherung (KVG)",
+      "termine": [
+        { "auf": "31.12.", "eingangBis": "letzter Arbeitstag im November", "bedingung": null },
+        { "auf": "30.06.", "eingangBis": "letzter Arbeitstag im März", "bedingung": { "and": [ { "==": [ { "var": "details.modell" }, "standard" ] }, { "==": [ { "var": "details.ordentlicheFranchise" }, true ] } ] } }
+      ],
+      "hinweise": [
+        "Massgebend ist der Eingang bei der Krankenkasse, nicht der Poststempel – eingeschrieben bis Mitte des Monats senden.",
+        "Per 30.06. nur im Standardmodell mit ordentlicher Franchise (Erwachsene CHF 300, Kinder CHF 0).",
+        "Wechsel nicht möglich bei offenen gemahnten Prämien oder Kostenbeteiligungen.",
+        "Wechsel von Modell oder Franchise hat teils eigene Termine – siehe Quelle BAG."
+      ],
+      "quellen": [
+        { "titel": "ch.ch – Krankenkasse wechseln", "url": "https://www.ch.ch/de/krankenkasse-auslander" },
+        { "titel": "BAG – Wechsel in der OKP, Erklärung der Begriffe", "url": "https://www.bag.admin.ch/dam/bag/de/dokumente/kuv-aufsicht/krankenversicherung/wechsel-in-der-okp-erklaerung-begriffe-2025.pdf.download.pdf/wechsel-in-der-okp-erklaerung-begriffe-2025.pdf" }
+      ],
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "vvg_standard",
+      "titel": "Verträge nach VVG (Nicht-Leben)",
+      "regel": "Ordentliche Kündigung auf Ende des dritten oder jedes folgenden Versicherungsjahres mit einer Frist von drei Monaten (Art. 35a VVG). Kürzere vertragliche Fristen oder jährliche Kündbarkeit laut Police gehen vor.",
+      "berechnung": { "abVertragsjahr": 3, "fristMonate": 3, "auf": "Ende Versicherungsjahr" },
+      "hinweise": [
+        "Gilt seit 01.01.2022 auch für bestehende Verträge.",
+        "Krankenzusatzversicherungen: Der Versicherer kann nicht ordentlich kündigen; das Kündigungsrecht steht nur der versicherten Person zu.",
+        "Zusätzlich oft Kündigungsrecht nach Schadenfall und bei Prämienerhöhung – Frist laut AVB."
+      ],
+      "quellen": [
+        { "titel": "BDO – Revision des VVG", "url": "https://www.bdo.ch/de-ch/publikationen/fachartikel/revision-des-versicherungsvertragsgesetzes-(vvg)" },
+        { "titel": "comparis – VVG-Änderungen", "url": "https://www.comparis.ch/krankenkassen/system/vvg-aenderungen" }
+      ],
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "leben",
+      "titel": "Lebensversicherungen (inkl. gebundene Vorsorge 3a bei Versicherungen)",
+      "regel": "Das ordentliche Kündigungsrecht nach drei Jahren gilt nicht für Lebensversicherungen. Kündigung bzw. Rückkauf gemäss Vertrag; Rückkaufswert und Verluste vorher prüfen.",
+      "berechnung": { "vertraglich": true },
+      "quellen": [ { "titel": "Mobiliar – Versicherungsvertragsgesetz", "url": "https://www.mobiliar.ch/rechtliches/versicherungsvertragsgesetz" } ],
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "vertraglich",
+      "titel": "Nur vertraglich geregelt",
+      "regel": "Termin und Frist aus Police/AVB übernehmen. Ohne Fundstelle als «unsicher» markieren.",
+      "berechnung": { "vertraglich": true },
+      "quellen": [],
+      "stand": "2026-12",
+      "verifizieren": false
+    }
+  ],
+
+  "fristen": [
+    {
+      "id": "widerruf",
+      "titel": "Widerrufsrecht neuer Verträge",
+      "regel": "Antrag bzw. Annahmeerklärung kann innert 14 Tagen widerrufen werden (nicht bei kollektiven Personenversicherungen).",
+      "quellen": [ { "titel": "Allianz – VVG-Revision", "url": "https://www.allianz.ch/de/privatkunden/ratgeber/versicherungsalltag/vvg-revision.html" } ],
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "verjaehrung",
+      "titel": "Verjährung von Ansprüchen aus dem Versicherungsvertrag",
+      "regel": "Fünf Jahre (seit 01.01.2022, vorher zwei Jahre). Achtung: Die Meldepflicht laut AVB ist meist «unverzüglich» und davon unabhängig.",
+      "quellen": [ { "titel": "comparis – VVG-Änderungen", "url": "https://www.comparis.ch/krankenkassen/system/vvg-aenderungen" } ],
+      "stand": "2026-12",
+      "verifizieren": true
+    }
+  ],
+
+  "befundStufen": {
+    "rot": "Lücke oder Pflicht verletzt – handeln",
+    "orange": "Doppeldeckung oder Sparpotenzial – prüfen",
+    "gelb": "unsicher oder zu klären",
+    "blau": "Information"
+  },
+
+  "generisch": [
+    { "id": "G-DOPPEL-SCHADEN", "stufe": "orange", "text": "Mehrfach gedeckt bei einer Schadenversicherung: Leistung insgesamt höchstens der Schaden. Eine Deckung ist evtl. überflüssig." },
+    { "id": "G-KUMUL-SUMME", "stufe": "blau", "text": "Mehrfach gedeckt bei einer Summenversicherung: Leistungen sind kumulierbar. Bewusst so gewollt?" },
+    { "id": "G-DOPPEL-GEMISCHT", "stufe": "gelb", "text": "Mehrfach gedeckt, Art je nach Vertrag (Schaden oder Summe) – in den AVB prüfen." },
+    { "id": "G-BEDINGT", "stufe": "gelb", "text": "Deckung nur unter Bedingung (z. B. Zahlung mit Kreditkarte) – im Ernstfall nicht sicher." },
+    { "id": "G-UNSICHER", "stufe": "gelb", "text": "Deckung ohne Fundstelle erfasst – bestätigen oder AVB einlesen." }
+  ],
+
+  "pruefung": [
+    {
+      "id": "R-UVG-KVG-SISTIERUNG",
+      "titel": "Unfalldeckung in der Grundversicherung sistieren?",
+      "stufe": "orange",
+      "wenn": { "and": [ { "==": [ { "var": "profil.erwerb.uvgNichtberufsunfall" }, true ] }, { "==": [ { "var": "sparte.kk_grund.details.unfalldeckung" }, "eingeschlossen" ] } ] },
+      "text": "Wer mindestens 8 Stunden pro Woche beim selben Arbeitgeber arbeitet, ist über UVG auch gegen Nichtberufsunfälle versichert und kann die Unfalldeckung der Krankenkasse sistieren lassen (Prämie sinkt). Bestätigung des Arbeitgebers beilegen.",
+      "quelle": { "titel": "BAG – Zur Sistierung der Unfalldeckung berechtigte Versicherte", "url": "https://www.bag.admin.ch/de/krankenversicherung-zur-sistierung-der-unfalldeckung-berechtigte-versicherte" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-KVG-UNFALL-EINSCHLIESSEN",
+      "titel": "Unfalldeckung wieder einschliessen",
+      "stufe": "rot",
+      "wenn": { "and": [ { "==": [ { "var": "profil.erwerb.uvgNichtberufsunfall" }, false ] }, { "==": [ { "var": "sparte.kk_grund.details.unfalldeckung" }, "sistiert" ] } ] },
+      "text": "Ohne UVG-Deckung für Nichtberufsunfälle (Stellenaufgabe, Pensum unter 8 Stunden, Pensionierung) muss die Unfalldeckung der Krankenkasse wieder eingeschlossen werden. Krankenkasse sofort informieren.",
+      "quelle": { "titel": "WEKA – Abredeversicherung, Vermeidung von Versicherungslücken", "url": "https://www.weka.ch/themen/personal/sozialversicherungen/krankheit-unfall/article/abredeversicherung-vermeidung-von-versicherungsluecken/" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-PHV-FEHLT",
+      "titel": "Keine Privathaftpflicht erfasst",
+      "stufe": "rot",
+      "wenn": { "==": [ { "var": "risiko.haftpflicht_privat.anzahl" }, 0 ] },
+      "text": "Keine Privathaftpflicht erfasst. Schäden an Dritten können existenzbedrohend sein; viele Mietverträge verlangen sie.",
+      "quelle": { "titel": "Fachlicher Grundsatz", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-MFZ-HAFTPFLICHT-FEHLT",
+      "titel": "Fahrzeug ohne Motorfahrzeug-Haftpflicht erfasst",
+      "stufe": "rot",
+      "wenn": { "and": [ { ">": [ { "var": "abgeleitet.anzahlMotorfahrzeuge" }, 0 ] }, { "==": [ { "var": "risiko.mfz_haftpflicht.anzahl" }, 0 ] } ] },
+      "text": "Im Profil ist ein Motorfahrzeug erfasst, aber keine Motorfahrzeug-Haftpflicht (obligatorisch). Police einlesen.",
+      "quelle": { "titel": "Strassenverkehrsgesetz (SVG), Versicherungspflicht", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": true
+    },
+    {
+      "id": "R-HAUSRAT-UNTERVERSICHERUNG",
+      "titel": "Hausrat möglicherweise unterversichert",
+      "stufe": "rot",
+      "wenn": { "and": [ { "!!": { "var": "sparte.hausrat.details.versicherungssumme" } }, { "!!": { "var": "profil.wohnen.hausratNeuwertChf" } }, { ">": [ { "var": "profil.wohnen.hausratNeuwertChf" }, { "var": "sparte.hausrat.details.versicherungssumme" } ] } ] },
+      "text": "Der geschätzte Neuwert des Hausrats liegt über der Versicherungssumme. Im Schadenfall droht eine anteilige Kürzung, ausser die Police enthält einen Unterversicherungsverzicht.",
+      "quelle": { "titel": "AVB der Hausratversicherung (Unterversicherung)", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-VELO-OHNE-DECKUNG",
+      "titel": "Velos/E-Bikes ohne Diebstahldeckung",
+      "stufe": "rot",
+      "wenn": { "and": [ { ">": [ { "var": "abgeleitet.anzahlVelos" }, 0 ] }, { "==": [ { "var": "risiko.velo_diebstahl.anzahl" }, 0 ] }, { "==": [ { "var": "risiko.diebstahl_einfach_auswaerts.anzahl" }, 0 ] } ] },
+      "text": "Velos oder E-Bikes im Profil, aber keine Deckung für Diebstahl auswärts bzw. Velodiebstahl.",
+      "quelle": { "titel": "Fachlicher Grundsatz", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-FREMDFAHRZEUG",
+      "titel": "Lenken fremder Fahrzeuge nicht gedeckt",
+      "stufe": "rot",
+      "wenn": { "and": [ { "==": [ { "var": "profil.mobilitaet.fremdeFahrzeugeLenken" }, true ] }, { "==": [ { "var": "risiko.haftpflicht_fremdfahrzeug.anzahl" }, 0 ] } ] },
+      "text": "Laut Profil werden fremde Fahrzeuge gelenkt (z. B. Auto von Bekannten, Mobility), es ist aber keine Deckung «Lenken fremder Motorfahrzeuge» erfasst.",
+      "quelle": { "titel": "Fachlicher Grundsatz", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-KINDER-URTEILSUNFAEHIG",
+      "titel": "Schäden durch urteilsunfähige Kinder",
+      "stufe": "gelb",
+      "wenn": { "and": [ { ">": [ { "var": "abgeleitet.anzahlKinder" }, 0 ] }, { "==": [ { "var": "risiko.haftpflicht_urteilsunfaehige_kinder.anzahl" }, 0 ] } ] },
+      "text": "Kinder im Haushalt, aber keine Deckung für Schäden durch urteilsunfähige Kinder erfasst. In den AVB der Privathaftpflicht prüfen.",
+      "quelle": { "titel": "AVB der Privathaftpflicht", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-TIERHALTER",
+      "titel": "Tierhalterhaftpflicht prüfen",
+      "stufe": "gelb",
+      "wenn": { "and": [ { ">": [ { "var": "abgeleitet.anzahlHaustiere" }, 0 ] }, { "==": [ { "var": "risiko.haftpflicht_tierhalter.anzahl" }, 0 ] } ] },
+      "text": "Haustiere im Profil, aber keine Tierhalterhaftpflicht erfasst. Oft in der Privathaftpflicht enthalten – AVB prüfen.",
+      "quelle": { "titel": "AVB der Privathaftpflicht", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-AUSLAND-HEILUNGSKOSTEN",
+      "titel": "Heilungskosten im Ausland nur begrenzt gedeckt",
+      "stufe": "rot",
+      "wenn": { "and": [ { "==": [ { "var": "profil.reisen.ausserhalbEuropa" }, true ] }, { "==": [ { "var": "risiko.heilungskosten_ausland.gedeckt" }, 0 ] } ] },
+      "text": "Reisen ausserhalb Europas, aber keine volle Deckung für Notfallbehandlungen im Ausland. Die Grundversicherung übernimmt im Ausland nur begrenzt – Zusatzversicherung oder Reiseversicherung prüfen.",
+      "quelle": { "titel": "AVB Grund- und Zusatzversicherung", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": true
+    },
+    {
+      "id": "R-ANNULLATION",
+      "titel": "Keine Annullierungskostenversicherung",
+      "stufe": "gelb",
+      "wenn": { "and": [ { ">": [ { "var": "profil.reisen.proJahr" }, 0 ] }, { "==": [ { "var": "risiko.reise_annullation.anzahl" }, 0 ] } ] },
+      "text": "Reisen im Profil, aber keine Annullierungskosten-Deckung erfasst (auch Kreditkarten und Mitgliedschaften prüfen).",
+      "quelle": { "titel": "Fachlicher Grundsatz", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-GROBFAHRL-HAUSRAT",
+      "titel": "Grobfahrlässigkeit bei Hausrat",
+      "stufe": "gelb",
+      "wenn": { "and": [ { "!!": { "var": "sparte.hausrat" } }, { "==": [ { "var": "risiko.klausel_grobfahrlaessigkeit.anzahl" }, 0 ] } ] },
+      "text": "Kein Verzicht auf Kürzung bei Grobfahrlässigkeit erfasst. Ohne Verzicht kann die Leistung z. B. bei offen gelassenem Fenster gekürzt werden.",
+      "quelle": { "titel": "AVB der Hausratversicherung", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    },
+    {
+      "id": "R-3A-BANK-OHNE-RISIKO",
+      "titel": "Säule 3a ohne Risikoschutz",
+      "stufe": "blau",
+      "wenn": { "==": [ { "var": "sparte.saeule_3a.details.typ" }, "bank" ] },
+      "text": "Ein 3a-Konto bei einer Bank ist reines Sparen ohne Todesfall- oder Erwerbsunfähigkeitsschutz. Bewusst so gewollt?",
+      "quelle": { "titel": "Fachlicher Grundsatz", "url": "" },
+      "stand": "2026-12",
+      "verifizieren": false
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "arbeitgeber_kollektiv",
+  "name": "Arbeitgeber (UVG, Taggeld, BVG)",
+  "gruppe": "Einkommen und Vorsorge",
+  "gesetz": "UVG / BVG / VVG",
+  "art": "gemischt",
+  "versteckt": true,
+  "erkennung": {
+    "stichworte": [
+      "UVG",
+      "Nichtberufsunfall",
+      "Krankentaggeld",
+      "Kollektiv",
+      "Vorsorgeausweis",
+      "Pensionskasse",
+      "Personalreglement"
+    ]
+  },
+  "felder": [
+    {
+      "key": "arbeitgeber",
+      "label": "Arbeitgeber",
+      "typ": "text",
+      "pflicht": true
+    },
+    {
+      "key": "mind8StundenProWoche",
+      "label": "Mindestens 8 Std./Woche beim selben Arbeitgeber",
+      "typ": "bool",
+      "pflicht": true
+    },
+    {
+      "key": "uvgVersicherer",
+      "label": "UVG-Versicherer",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "uvgZusatz",
+      "label": "UVG-Zusatzversicherung",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "ktgProzent",
+      "label": "Krankentaggeld in % Lohn",
+      "typ": "zahl",
+      "pflicht": false
+    },
+    {
+      "key": "ktgWartefristTage",
+      "label": "Krankentaggeld Wartefrist (Tage)",
+      "typ": "zahl",
+      "pflicht": false
+    },
+    {
+      "key": "bvgKasse",
+      "label": "Pensionskasse",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "grundlage",
+      "label": "Grundlage (Personalreglement, Vorsorgeausweis …)",
+      "typ": "text",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "unfall_heilungskosten",
+    "taggeld_unfall",
+    "taggeld_krankheit",
+    "invaliditaet",
+    "todesfall_kapital",
+    "rettung_transport"
+  ],
+  "kuendigungsregel": "vertraglich",
+  "pruefhinweise": [
+    "Bei Stellenwechsel, Pensum unter 8 Std./Woche, unbezahltem Urlaub oder Pensionierung: Unfalldeckung der Krankenkasse einschliessen bzw. Abredeversicherung prüfen.",
+    "Leistungen der Pensionskasse bei Tod und Invalidität mit privaten Lebensversicherungen abgleichen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Unfall (auch Freizeitunfall) dem Arbeitgeber melden."
+    ]
+  },
+  "schadenCheckliste": [
+    "Unfallmeldung über den Arbeitgeber.",
+    "Arztzeugnisse an Arbeitgeber/Taggeldversicherer."
+  ]
+}

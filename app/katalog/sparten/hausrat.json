@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "hausrat",
+  "name": "Hausratversicherung",
+  "gruppe": "Sachen",
+  "gesetz": "VVG",
+  "art": "schaden",
+  "versteckt": false,
+  "erkennung": {
+    "stichworte": [
+      "Hausrat",
+      "Mobiliar",
+      "Inventar",
+      "Versicherungssumme Hausrat",
+      "einfacher Diebstahl"
+    ]
+  },
+  "felder": [
+    {
+      "key": "versicherungssumme",
+      "label": "Versicherungssumme",
+      "typ": "chf",
+      "pflicht": true
+    },
+    {
+      "key": "wert",
+      "label": "Entschädigung",
+      "typ": "auswahl",
+      "pflicht": false,
+      "optionen": [
+        "neuwert",
+        "zeitwert"
+      ]
+    },
+    {
+      "key": "versicherterOrt",
+      "label": "Versicherter Ort",
+      "typ": "text",
+      "pflicht": false
+    },
+    {
+      "key": "selbstbehalt",
+      "label": "Selbstbehalt",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "diebstahlAuswaertsSumme",
+      "label": "Summe Diebstahl auswärts",
+      "typ": "chf",
+      "pflicht": false
+    },
+    {
+      "key": "grobfahrlaessigkeitsverzicht",
+      "label": "Verzicht auf Kürzung bei Grobfahrlässigkeit",
+      "typ": "bool",
+      "pflicht": false
+    },
+    {
+      "key": "unterversicherungsverzicht",
+      "label": "Unterversicherungsverzicht",
+      "typ": "bool",
+      "pflicht": false
+    }
+  ],
+  "risiken": [
+    "feuer",
+    "elementar",
+    "wasser",
+    "diebstahl_einbruch",
+    "diebstahl_einfach_zuhause",
+    "diebstahl_einfach_auswaerts",
+    "velo_diebstahl",
+    "glasbruch_mobiliar",
+    "glasbruch_gebaeude_mieter",
+    "elektronik_beschaedigung",
+    "wertsachen",
+    "reisegepaeck",
+    "schluesselverlust",
+    "klausel_grobfahrlaessigkeit",
+    "klausel_neuwert",
+    "klausel_unterversicherungsverzicht"
+  ],
+  "kuendigungsregel": "vvg_standard",
+  "pruefhinweise": [
+    "Versicherungssumme deckt den Neuwert des gesamten Hausrats? Sonst droht Unterversicherung.",
+    "Diebstahl auswärts und Velos/E-Bikes: Summe und Bedingungen (abgeschlossen?) prüfen.",
+    "Nach Umzug: versicherten Ort anpassen."
+  ],
+  "notfall": {
+    "anzeigen": true,
+    "sofortmassnahmen": [
+      "Diebstahl/Einbruch: Polizei 117, Polizeirapport verlangen.",
+      "Schaden fotografieren, nichts entsorgen.",
+      "Schaden mindern (z. B. Wasser abstellen), dann unverzüglich melden."
+    ]
+  },
+  "schadenCheckliste": [
+    "Polizeirapport (bei Diebstahl).",
+    "Liste der betroffenen Sachen mit Kaufjahr und Preis.",
+    "Kaufbelege, Fotos, Garantiescheine.",
+    "Meldung innert Frist laut AVB."
+  ]
+}

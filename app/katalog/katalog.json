@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "stand": "2026-12",
+  "hinweis": "Die App kann ihre eigenen veröffentlichten Dateien nicht auflisten. Neue Standard-Sparten hier eintragen. Eigene Sparten im Datenordner werden per fs.readdir gefunden und brauchen keinen Eintrag.",
+  "risiken": "risiken.json",
+  "regeln": "regeln.json",
+  "vorlage": "sparten/_vorlage.json",
+  "sparten": [
+    "sparten/arbeitgeber_kollektiv.json",
+    "sparten/cyber.json",
+    "sparten/hausrat.json",
+    "sparten/karten_mitgliedschaften.json",
+    "sparten/kk_grund.json",
+    "sparten/kk_zusatz.json",
+    "sparten/leben.json",
+    "sparten/motorfahrzeug.json",
+    "sparten/privathaftpflicht.json",
+    "sparten/rechtsschutz.json",
+    "sparten/saeule_3a.json"
+  ]
+}
