@@ -41,7 +41,7 @@ await handle.requestPermission({ mode: "readwrite" });// nur aus Klick
 |---|---|
 | Benachrichtigungen | `Notification`-API, nur solange die App offen ist. Zuverlässig: `Fristen.ics` im Kalender |
 | Tray-Symbol | gibt es nicht; Zähler in der Seitenleiste |
-| PDF/ICS erzeugen | lokal mit pdf-lib bzw. eigenem ICS-Code (Etappe 5) |
+| PDF/ICS erzeugen | lokal mit eigenem Code (`export/pdf.js`: Text-PDF mit Standardschrift Helvetica, WinAnsi; `data/fristen.js`: ICS) – keine Bibliothek |
 | Export aufs Handy | Exportordner frei wählbar (z. B. OneDrive-Ordner); Übertragung aufs Handy von Hand oder über OneDrive |
 | Claude | nur im Chat mit Skill; App bereitet Aufgaben vor und zeigt Ergebnisse |
 | Websuche | im Chat (Skill), z. B. aktuelle Rechtslage |

@@ -21,11 +21,16 @@ export async function log(host, wer, aktion, ziel, details = "") {
   await host.appendText(LOG, JSON.stringify({ zeit: zeitstempel(), wer, aktion, ziel, details }) + "\n");
 }
 
+const beobachter = new Set();
+/** Benachrichtigung nach jedem Schreiben (z. B. für den automatischen Export). fn(pfad, wer) */
+export function aufAenderung(fn) { beobachter.add(fn); return () => beobachter.delete(fn); }
+
 /** Schreibt JSON nach Prüfung und protokolliert. wer: app | skill | hand */
 export async function writeJson(host, pfad, obj, { wer = "app", aktion = "geschrieben", details = "" } = {}) {
   validiere(obj, pfad);
   await host.writeText(pfad, JSON.stringify(obj, null, 2) + "\n");
   await log(host, wer, aktion, pfad, details);
+  for (const fn of beobachter) { try { fn(pfad, wer); } catch (e) { console.warn(e); } }
 }
 
 /** «Löschen» = in den Papierkorb des Datenordners verschieben (nie endgültig). Aufrufer holt Bestätigung ein. */

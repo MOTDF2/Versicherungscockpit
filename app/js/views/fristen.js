@@ -26,7 +26,7 @@ export async function render(app) {
     el("h1", {}, "Fristen"),
     el("p", { className: "muted" }, `Erinnerung ${(app.einstellungen?.erinnerungen?.vorlaufTage ?? [90, 30, 7]).join("/")} Tage vorher, solange die App offen ist (Benachrichtigungen: ${perm}). Zuverlässig über Fristen.ics im eigenen Kalender.`),
     el("div", { className: "row" },
-      button("Fristen.ics exportieren", async () => { await exportIcs(app); meldung("Fristen.ics im Exportordner gespeichert. Im Kalender (Outlook, iPhone) importieren bzw. abonnieren.", "ok"); }),
+      button("Fristen.ics exportieren", async () => { await exportIcs(app); meldung("Fristen.ics im Exportordner gespeichert. Im Kalender (Outlook, iPhone) importieren. Wird künftig automatisch aktualisiert (Einstellungen → Export).", "ok"); }),
       perm === "default" ? button("Benachrichtigungen erlauben", async () => { await Notification.requestPermission(); erinnern(); route(); }, { sec: true }) : null,
       el("label", {}, "Art ", el("select", { onchange: (e) => { filter.art = e.target.value; route(); } },
         el("option", { value: "" }, "alle"), ...Object.entries(ART).map(([v, t]) => el("option", { value: v, selected: v === filter.art }, t))))),

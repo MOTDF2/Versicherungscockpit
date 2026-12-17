@@ -3,7 +3,8 @@ import { $, el } from "./util/dom.js";
 import { fsaAvailable, gemerkterOrdner, berechtigung, createFsaHost } from "./host/fsa.js";
 import { ladeStandard, kopiereStandard, ladeEigene, merge } from "./data/katalog.js";
 import { istEingerichtet, ladePolicen, eingangDateien } from "./data/ordner.js";
-import { readJson, writeJson } from "./data/store.js";
+import { readJson, writeJson, aufAenderung } from "./data/store.js";
+import { exportieren } from "./export/export.js";
 import { kontext, auswerten, mitQuittierungen, befundeDatei, geaendert } from "./data/regeln.js";
 import * as matrix from "./views/matrix.js";
 import * as luecken from "./views/luecken.js";
@@ -21,7 +22,7 @@ import { ladeOfferten } from "./data/offerten.js";
 import { ladeFaelle } from "./data/fall.js";
 import { fristen, stufe } from "./data/fristen.js";
 
-export const APP_VERSION = "0.5.0";
+export const APP_VERSION = "0.6.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
@@ -66,7 +67,7 @@ export async function laden() {
   app.status = "bereit";
 }
 
-export async function datenNeuLaden() {
+export async function datenNeuLaden({ ohneExport = false } = {}) {
   const h = app.host;
   app.standard ??= await ladeStandard(ladeJsonHttp);
   await kopiereStandard(h, app.standard, APP_VERSION);
@@ -83,7 +84,21 @@ export async function datenNeuLaden() {
   app.fristen = fristen({ policen: app.policen, offerten: app.offerten, faelle: app.faelle, katalog: app.katalog });
   await befundeAktualisieren();
   erinnern();
+  if (!ohneExport) exportPlanen(2000); // Änderungen von aussen (Skill im Chat) beim nächsten Laden übernehmen
 }
+
+/** M12: automatischer Export 10 s nach einer Änderung (nur wenn Exportordner freigegeben und export.auto). */
+let exportTimer = null;
+export function exportPlanen(verzoegerung = 10000) {
+  if (!app.exportHost || app.einstellungen?.export?.auto === false) return;
+  clearTimeout(exportTimer);
+  exportTimer = setTimeout(async () => {
+    try { await datenNeuLaden({ ohneExport: true }); const d = await exportieren(app); if (d.length) console.info("Export:", d.join(", ")); }
+    catch (e) { console.warn("Export:", e); app.exportFehler = e.message; }
+  }, verzoegerung);
+}
+const OHNE_EXPORT = /^_system\/(befunde|index)\.json$|^_system\/katalog\//;
+aufAenderung((pfad) => { if (!OHNE_EXPORT.test(pfad)) exportPlanen(); });
 
 /** M11: Browser-Benachrichtigung je Frist und Stufe (90/30/7) einmal; nur solange die App offen ist. */
 export function erinnern() {

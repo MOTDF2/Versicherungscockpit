@@ -19,6 +19,10 @@ import { ladeIndex } from "../app/js/data/texte.js";
 import { kuendigung, fristen, spaetestensEingang, stufe, ics, naechstesDatum } from "../app/js/data/fristen.js";
 import { bewerte, vergleiche } from "../app/js/data/offerten.js";
 import { vergleicheFassungen, avbChecks, betraege } from "../app/js/data/avb.js";
+import { PdfDokument, umbrechen, kodiere } from "../app/js/export/pdf.js";
+import { notfallblattPdf, notfallInhalt, ohneBetraege } from "../app/js/export/notfallblatt.js";
+import { uebersichtPdf } from "../app/js/export/uebersicht.js";
+import { exportieren, exportInhalte, DATEIEN } from "../app/js/export/export.js";
 import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf } from "../app/js/data/fall.js";
 
 const APP = new URL("../app/", import.meta.url);
@@ -439,6 +443,74 @@ await test("M10 Abnahme: AVB neu mit gesenkter Limite → roter Befund", async (
   const rot = b.find((x) => x.regel === "G-AVB-VERSCHLECHTERUNG");
   assert.equal(rot.stufe, "rot"); assert.match(rot.titel, /Limite gesenkt/);
   assert.deepEqual(betraege("Fr. 200.– und 5 000 Franken"), [200, 5000]);
+});
+
+// ---------- Etappe 5 ----------
+/** Text aus unseren PDFs (Hex-Strings in unkomprimierten Content-Streams, Windows-1252). */
+function pdfText(bytes) {
+  const s = Array.from(bytes, (b) => String.fromCharCode(b)).join("");
+  const dec = new TextDecoder("windows-1252");
+  return [...s.matchAll(/<([0-9a-f]+)> Tj/g)].map((m) => dec.decode(new Uint8Array(m[1].match(/../g).map((h) => parseInt(h, 16))))).join("\n");
+}
+
+await test("PDF: gültige Struktur, Umlaute, Umbruch", () => {
+  const d = new PdfDokument({ titel: "T" });
+  d.absatz("Grüezi «Müller» – Prämie", { groesse: 12 });
+  const b = d.bytes(), s = new TextDecoder("latin1").decode(b);
+  assert.ok(s.startsWith("%PDF-1.4")); assert.ok(s.trimEnd().endsWith("%%EOF"));
+  const xref = Number(s.match(/startxref\n(\d+)/)[1]);
+  assert.ok(s.slice(xref).startsWith("xref"));
+  for (const m of s.matchAll(/^(\d{10}) 00000 n $/gm)) assert.match(s.slice(Number(m[1])), /^\d+ 0 obj/);
+  assert.ok(pdfText(b).includes("Grüezi «Müller» – Prämie"));
+  assert.deepEqual(kodiere("ä€"), [0xe4, 0x80]);
+  assert.ok(umbrechen("Wort ".repeat(100), 200, 10).length > 5);
+});
+
+const npolice = { ...structuredClone(beispielPolice), versichertePersonen: ["Max Muster", "Mia Muster"] };
+const kkPolice = { schemaVersion: 1, id: "2025-kk-test-0001", status: "aktiv", policeNr: "KK-123", versicherer: { name: "Kasse AG", hotline: "0800 000 000", assistance24h: "+41 00 000 00 09" },
+  versichertePersonen: ["Max Muster", "Lea Muster"], praemie: { total: 412.5, periode: "monatlich" }, bausteine: [{ sparte: "kk_grund", details: {}, deckungen: [] }] };
+
+await test("M12 Abnahme: Notfallblatt ohne CHF-Betrag, 1 Seite, mit Nummern und Vornamen KK", () => {
+  const { bytes, seiten, inhalt } = notfallblattPdf({ policen: [npolice, kkPolice], katalog: katalogStd, heute: "2026-12-17" });
+  const t = pdfText(bytes);
+  assert.equal(seiten, 1);
+  assert.ok(!/CHF/i.test(t), "kein CHF");
+  assert.ok(!/\d['’]\d{3}/.test(t), "keine Apostroph-Tausender");
+  assert.ok(t.includes("Stand: 17.12.2026"));
+  for (const x of ["12.345.678", "+41 00 000 00 01", "+41 00 000 00 02", "144 Sanität", "1414 Rega", "145 Tox Info Suisse", "Versichert: Max, Lea"]) assert.ok(t.includes(x), x);
+  assert.ok(!t.includes("Mia"), "Vornamen nur bei Krankenkasse");
+  assert.ok(!/756\.\d{4}/.test(t));
+  assert.ok(inhalt.massnahmen.length >= 2);
+  assert.equal(ohneBetraege("Franchise CHF 300, Summe 5'000 und Fr. 200.–"), "Franchise Summe und");
+});
+
+await test("M12: Notfallblatt bleibt bei vielen Policen auf 1 Seite", () => {
+  const viele = Array.from({ length: 14 }, (_, i) => ({ ...structuredClone(npolice), id: "p" + i }));
+  assert.equal(notfallblattPdf({ policen: viele, katalog: katalogStd }).seiten, 1);
+});
+
+await test("M12: Übersicht mit/ohne Beträge", () => {
+  const f = fristen({ policen: [npolice, kkPolice], katalog: katalogStd, heute: "2026-12-17" });
+  const mit = pdfText(uebersichtPdf({ policen: [npolice, kkPolice], katalog: katalogStd, fristen: f, befunde: [{ stufe: "rot", titel: "Testbefund" }], heute: "2026-12-17" }).bytes);
+  assert.ok(mit.includes("CHF 4'950.00"), "KK monatlich × 12");
+  assert.ok(mit.includes("Testbefund"));
+  assert.ok(mit.includes("Total Prämien pro Jahr"));
+  const ohne = pdfText(uebersichtPdf({ policen: [npolice, kkPolice], katalog: katalogStd, fristen: f, mitBetraegen: false, heute: "2026-12-17" }).bytes);
+  assert.ok(!/CHF/.test(ohne));
+});
+
+await test("M12: Export schreibt nur die drei Dateien und nur bei Änderung", async () => {
+  const daten = createMockHost({}), exp = createMockHost({});
+  const app = { host: daten, exportHost: exp, policen: [npolice], katalog: katalogStd, befunde: [], fristen: fristen({ policen: [npolice], katalog: katalogStd }), einstellungen: null };
+  assert.deepEqual((await exportieren(app)).sort(), [...DATEIEN].sort());
+  assert.deepEqual((await exp.readdir("")).map((e) => e.name).sort(), [...DATEIEN].sort());
+  assert.deepEqual(await exportieren(app), []);
+  app.policen = [{ ...npolice, versicherer: { ...npolice.versicherer, schadenHotline: "+41 00 000 00 77" } }];
+  assert.deepEqual(await exportieren(app), ["Notfallblatt.pdf"]);
+  assert.ok(pdfText(await exp.readBytes("Notfallblatt.pdf")).includes("+41 00 000 00 77"));
+  assert.ok((await daten.readText("_system/log.jsonl")).includes('"aktion":"export"'));
+  app.einstellungen = { export: { uebersicht: false, fristenIcs: false } };
+  assert.deepEqual(Object.keys(exportInhalte(app)), ["Notfallblatt.pdf"]);
 });
 
 console.log(`\n${n} Tests bestanden`);
