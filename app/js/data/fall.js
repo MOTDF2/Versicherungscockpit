@@ -1,7 +1,7 @@
 // M8 Fälle: Schadenfall und Simulation (DATENMODELL 5). Beurteilung, Rückfragen und Entwurf macht der Skill im Chat;
 // die App erfasst, zeigt Checkliste, Status und rechnet die Abrechnung nach.
 // Redlichkeit (CLAUDE.md Regel 7): Der Sachverhalt wird nie umgeschrieben, nur mit datierten Ergänzungen erweitert.
-import { readJson, writeJson } from "./store.js";
+import { readJson, writeJson, ordnerInPapierkorb } from "./store.js";
 import { heuteIso, zeitstempel, chf } from "../util/format.js";
 import { redact } from "../util/redact.js";
 
@@ -55,6 +55,14 @@ export async function ladeFaelle(host) {
   }
   out.sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
   return { faelle: out, fehler };
+}
+
+/** Fall löschen = Ordner faelle/<id> samt Belegen in den Papierkorb verschieben (Regel 1, nie endgültig). */
+export async function fallInPapierkorb(host, fall, wer = "hand") {
+  const id = String(fall?.id ?? "");
+  if (!id || /[\\/]/.test(id) || /^\.+$/.test(id)) throw new Error("Ungültige Fall-ID.");
+  if (!(await host.exists(`faelle/${id}`))) throw new Error(`Ordner faelle/${id} nicht gefunden.`);
+  return ordnerInPapierkorb(host, `faelle/${fall.id}`, wer);
 }
 
 /** Speichern mit Prüfung; der ursprüngliche Sachverhalt darf sich nicht ändern. */

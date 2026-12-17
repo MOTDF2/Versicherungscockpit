@@ -1,8 +1,8 @@
 // M8 Fälle: Schadenfall und Simulation erfassen, Checkliste, Rückfragen, Meldung, Status, Abrechnung nachrechnen.
 import { el, button, dialog, meldung } from "../util/dom.js";
 import { chf, datum, heuteIso } from "../util/format.js";
-import { spartenName, route } from "../main.js";
-import { ladeFaelle, neuerFall, speichereFall, mitVerlauf, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall,
+import { spartenName, route, datenNeuLaden } from "../main.js";
+import { ladeFaelle, fallInPapierkorb, neuerFall, speichereFall, mitVerlauf, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall,
   FALL_STATUS, STATUS_TEXT, REDLICHKEIT, FACHPERSON_AB_CHF } from "../data/fall.js";
 import { zurPolice } from "./befund.js";
 import { kopiereMitVorschau } from "../util/kopieren.js";
@@ -42,6 +42,16 @@ async function erfassen(app, art, faelle) {
   faelle.map((f) => f.id));
   await speichereFall(app.host, fall, { wer: "hand", aktion: "fall.erfasst", details: fall.titel });
   zeige(fall.id);
+}
+
+async function loeschen(app, f) {
+  const ok = await dialog({ titel: `${f.art === "simulation" ? "Simulation" : "Fall"} löschen?`, gefahr: true, ok: "In den Papierkorb",
+    text: `«${f.titel}» wird samt Belegen nach _papierkorb/ im Datenordner verschoben. Nichts wird endgültig gelöscht; zurückholen durch Zurückverschieben des Ordners nach faelle/.` });
+  if (!ok) return;
+  const ziel = await fallInPapierkorb(app.host, f, "hand");
+  sessionStorage.removeItem("vc-fall");
+  await datenNeuLaden(); await route();
+  meldung("In den Papierkorb verschoben: " + ziel, "ok");
 }
 
 function kopierKnopf(text, label = "Kopieren") {
@@ -178,6 +188,7 @@ function detail(app, f) {
   out.push(el("h2", {}, "Verlauf"));
   out.push(el("ul", { className: "list" }, ...(f.verlauf ?? []).map((v) => el("li", {}, `${datum(v.datum)}: ${v.text}`))));
   out.push(el("p", { className: "muted" }, `Ordner: faelle/${f.id} · Belege nach faelle/${f.id}/belege/ legen.`));
+  out.push(el("div", { className: "row ende" }, button(sim ? "Simulation löschen" : "Fall löschen", () => loeschen(app, f), { sec: true, klein: true })));
   return out;
 }
 

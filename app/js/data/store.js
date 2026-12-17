@@ -42,3 +42,13 @@ export async function inPapierkorb(host, pfad, wer = "app") {
   await log(host, wer, "papierkorb", pfad, "nach " + ziel);
   return ziel;
 }
+
+/** Ganzen Ordner in den Papierkorb verschieben (z. B. einen Fall mit Belegen). Aufrufer holt Bestätigung ein. */
+export async function ordnerInPapierkorb(host, pfad, wer = "app") {
+  const name = pfad.split("/").filter(Boolean).join("-");
+  let ziel = `${PAPIERKORB}/${heuteIso()}/${name}`, i = 1;
+  while (await host.exists(ziel)) ziel = `${PAPIERKORB}/${heuteIso()}/${i++}-${name}`;
+  await host.moveDir(pfad, ziel);
+  await log(host, wer, "papierkorb", pfad, "nach " + ziel);
+  return ziel;
+}

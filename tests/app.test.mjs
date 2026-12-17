@@ -27,7 +27,7 @@ import { verlauf, jahresauszug, auszugCsv, jahresPraemie } from "../app/js/data/
 import { jahrescheck, auftragJahrescheck } from "../app/js/data/jahrescheck.js";
 import { kuendigungsbrief, briefHinweise } from "../app/js/data/brief.js";
 import { backup } from "../app/js/data/backup.js";
-import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf } from "../app/js/data/fall.js";
+import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf, fallInPapierkorb } from "../app/js/data/fall.js";
 
 const APP = new URL("../app/", import.meta.url);
 const laden = async (p) => JSON.parse(await readFile(new URL(p, APP), "utf8"));
@@ -481,7 +481,7 @@ await test("M12 Abnahme: Notfallblatt ohne CHF-Betrag, 1 Seite, mit Nummern und 
   assert.ok(!/CHF/i.test(t), "kein CHF");
   assert.ok(!/\d['’]\d{3}/.test(t), "keine Apostroph-Tausender");
   assert.ok(t.includes("Stand: 17.12.2026"));
-  for (const x of ["12.345.678", "+41 00 000 00 01", "+41 00 000 00 02", "144 Sanität", "1414 Rega", "145 Tox Info Suisse", "Versichert: Max, Lea"]) assert.ok(t.includes(x), x);
+  for (const x of ["12.345.678", "+41 00 000 00 01", "+41 00 000 00 02", "144", "Sanität", "1414", "Rega", "145", "Tox Info Suisse", "Versichert: Max, Lea", "Sofortmassnahmen"]) assert.ok(t.includes(x), x);
   assert.ok(!t.includes("Mia"), "Vornamen nur bei Krankenkasse");
   assert.ok(!/756\.\d{4}/.test(t));
   assert.ok(inhalt.massnahmen.length >= 2);
@@ -491,6 +491,31 @@ await test("M12 Abnahme: Notfallblatt ohne CHF-Betrag, 1 Seite, mit Nummern und 
 await test("M12: Notfallblatt bleibt bei vielen Policen auf 1 Seite", () => {
   const viele = Array.from({ length: 14 }, (_, i) => ({ ...structuredClone(npolice), id: "p" + i }));
   assert.equal(notfallblattPdf({ policen: viele, katalog: katalogStd }).seiten, 1);
+});
+
+await test("Fall löschen: Ordner samt Belegen in den Papierkorb, Protokoll", async () => {
+  const h = createMockHost({ "faelle/2026-12-test/fall.json": "{}", "faelle/2026-12-test/belege/a.pdf": "x" });
+  const ziel = await fallInPapierkorb(h, { id: "2026-12-test" });
+  assert.ok(ziel.startsWith("_papierkorb/") && ziel.endsWith("faelle-2026-12-test"));
+  assert.equal(await h.exists("faelle/2026-12-test/fall.json"), false);
+  assert.equal(await h.readText(ziel + "/belege/a.pdf"), "x");
+  assert.match(await h.readText("_system/log.jsonl"), /"papierkorb"/);
+  await assert.rejects(() => fallInPapierkorb(h, { id: "../policen" }), /Ungültige/);
+  const z2 = await fallInPapierkorb(createMockHost({ "faelle/x/fall.json": "{}" }), { id: "x" });
+  assert.ok(z2.endsWith("faelle-x"));
+});
+
+await test("Notfallblatt: je Versicherer einmal, gleiche Nummern zusammengefasst", () => {
+  const a = { ...structuredClone(kkPolice), id: "a", policeNr: "A-1", versicherer: { name: "Kasse AG", hotline: "0800 000 000", schadenHotline: "+41 800 000 000", assistance24h: "+41 00 000 00 09" } };
+  const b = { ...structuredClone(kkPolice), id: "b", policeNr: "B-2", bausteine: [{ sparte: "kk_zusatz", details: {}, deckungen: [] }], versicherer: { name: "Kasse AG", hotline: "0800 000 000" } };
+  const inh = notfallInhalt({ policen: [a, b], katalog: katalogStd });
+  assert.equal(inh.versicherer.length, 1);
+  const v = inh.versicherer[0];
+  assert.equal(v.policen.length, 2); assert.ok(v.policen[0].includes("A-1") && v.policen[1].includes("B-2"));
+  assert.deepEqual(v.nummern, [["Hotline / Schaden", "0800 000 000"], ["24h-Assistance", "+41 00 000 00 09"]]);
+  assert.equal(v.versichert, "Max, Lea");
+  const t = pdfText(notfallblattPdf({ policen: [a, b], katalog: katalogStd }).bytes);
+  assert.equal(t.split("0800 000 000").length - 1, 1, "Hotline nur einmal");
 });
 
 await test("M12: Übersicht mit/ohne Beträge", () => {
@@ -577,8 +602,9 @@ await test("M14: Backup kopiert alles in Ordner mit Datum, ohne Überschreiben",
 
 await test("M14: Notfallblatt-Felder abwählbar", () => {
   const ohne = notfallInhalt({ policen: [kkPolice], katalog: katalogStd, felder: ["sparte", "versicherer", "hotline"] });
-  assert.equal(ohne.eintraege[0].policeNr, null); assert.equal(ohne.eintraege[0].versichert, "");
-  assert.deepEqual(ohne.eintraege[0].nummern.map((x) => x[0]), ["Hotline"]);
+  assert.equal(ohne.versicherer[0].policen.length, 1); assert.equal(ohne.versicherer[0].versichert, "");
+  assert.ok(!ohne.versicherer[0].policen.join(" ").includes("KK-123"), "ohne Policen-Nr.");
+  assert.deepEqual(ohne.versicherer[0].nummern.map((x) => x[0]), ["Hotline"]);
   assert.equal(ohne.massnahmen.length, 0);
 });
 

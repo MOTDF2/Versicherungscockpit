@@ -178,3 +178,30 @@ tr.summe td{border-top:1px solid var(--line);font-weight:600}
 .jc-symbol{flex:0 0 26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:var(--muted)}
 .jc-ok .jc-symbol{background:var(--ok)}
 .jc-todo .jc-symbol{background:var(--rot)}
+
+/* Feinschliff 0.8 */
+details.klapp{margin-top:1.6em}
+details.klapp>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.klapp>summary::-webkit-details-marker{display:none}
+details.klapp>summary::before{content:"▸";color:var(--muted);font-size:18px;transition:transform .15s}
+details.klapp[open]>summary::before{transform:rotate(90deg)}
+details.klapp>summary h2{margin:0}
+details.klapp>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* Deckungsmatrix: ganze Fensterbreite und -höhe */
+main[data-view=matrix]{max-width:none}
+@media(min-width:761px){
+  main[data-view=matrix]{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-bottom:16px}
+  main[data-view=matrix]>*{flex:none}
+  main[data-view=matrix] .matrixwrap{flex:1 1 auto;min-height:240px;max-height:none}
+}
+main[data-view=matrix] .matrix .rk{min-width:200px;max-width:320px}
+main[data-view=matrix] .matrix thead th{min-width:110px}
+/* Fristen kompakt */
+table.fristen{font-size:15px;line-height:1.35}
+table.fristen th,table.fristen td{padding:5px 8px}
+table.fristen td.tage{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.fristen td.dat{white-space:nowrap;font-variant-numeric:tabular-nums}
+table.fristen .klein{font-size:13px;color:var(--muted)}
+table.fristen .warn{color:var(--orange);font-weight:600}
+/* Fälle */
+.row.ende{justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px;margin-top:28px}

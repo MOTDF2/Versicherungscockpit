@@ -24,7 +24,7 @@ import { ladeOfferten } from "./data/offerten.js";
 import { ladeFaelle } from "./data/fall.js";
 import { fristen, stufe } from "./data/fristen.js";
 
-export const APP_VERSION = "0.7.0";
+export const APP_VERSION = "0.8.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
@@ -145,6 +145,7 @@ export async function route() {
   const v = VIEWS.find((x) => x[0] === id) ?? VIEWS[0];
   renderNav(v[0]);
   const main = $("#view");
+  main.dataset.view = v[0];
   const kopf = el("div", { id: "meldung" });
   if (!v[2]) {
     main.replaceChildren(el("h1", {}, v[1]), el("p", { className: "lead muted" }, `Diese Ansicht folgt in Etappe ${v[3]}.`));

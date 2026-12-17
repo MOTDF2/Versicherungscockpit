@@ -64,7 +64,8 @@ async function policeBearbeiten(app, p) {
   if (w) await sichern(app, aenderePolice(p, w), "police.geaendert");
 }
 
-const filter = { sparte: "", status: "aktiv", versicherer: "" };
+const filter = { sparte: "", status: "aktiv", versicherer: "", person: "" };
+const OHNE_PERSON = "__ohne__";
 const STATUS_TEXT = { gedeckt: "gedeckt", teilweise: "teilweise", bedingt: "bedingt", nicht_gedeckt: "nicht gedeckt", unklar: "unklar" };
 const betrag = (n) => (n == null ? "–" : chf(n, { dezimal: false }));
 const fundstelle = (q) => (q ? [q.dokument, q.seite && "S. " + q.seite, q.ziffer && "Ziff. " + q.ziffer].filter(Boolean).join(", ") + (q.zitat ? ` – «${q.zitat}»` : "") : "keine Fundstelle");
@@ -169,7 +170,10 @@ export async function render(app) {
   const neu = () => { location.hash = "#policen"; window.dispatchEvent(new HashChangeEvent("hashchange")); };
   const sparten = [...new Set(app.policen.flatMap((x) => (x.bausteine ?? []).map((b) => b.sparte)))];
   const versicherer = [...new Set(app.policen.map((x) => x.versicherer?.name).filter(Boolean))].sort();
+  const personen = [...new Set(app.policen.flatMap((x) => (x.versichertePersonen ?? []).map((n) => String(n).trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const hatPerson = (x) => filter.person === OHNE_PERSON ? !(x.versichertePersonen ?? []).length : (x.versichertePersonen ?? []).some((n) => String(n).trim() === filter.person);
   const liste = app.policen.filter((x) =>
+    (!filter.person || hatPerson(x)) &&
     (!filter.status || x.status === filter.status) &&
     (!filter.versicherer || x.versicherer?.name === filter.versicherer) &&
     (!filter.sparte || (x.bausteine ?? []).some((b) => b.sparte === filter.sparte)));
@@ -179,7 +183,8 @@ export async function render(app) {
     el("div", { className: "row filters" },
       select("f-sparte", "Sparte", sparten.map((s) => [s, spartenName(s)]), filter.sparte, (v) => { filter.sparte = v; neu(); }),
       select("f-status", "Status", ["aktiv", "gekuendigt", "abgelaufen", "sistiert"].map((s) => [s, s]), filter.status, (v) => { filter.status = v; neu(); }),
-      select("f-vers", "Versicherer", versicherer.map((v) => [v, v]), filter.versicherer, (v) => { filter.versicherer = v; neu(); })),
+      select("f-vers", "Versicherer", versicherer.map((v) => [v, v]), filter.versicherer, (v) => { filter.versicherer = v; neu(); }),
+      select("f-person", "Versicherte Person", [...personen.map((n) => [n, n]), [OHNE_PERSON, "ohne Angabe"]], filter.person, (v) => { filter.person = v; neu(); })),
     liste.length ? el("table", { className: "stack" },
       el("thead", {}, el("tr", {}, ...["Versicherer", "Sparten", "Versicherte Personen", "Policen-Nr.", "Prämie", "Kündigung bis"].map((h) => el("th", {}, h)))),
       el("tbody", {}, ...liste.map((x) => el("tr", {},

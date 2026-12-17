@@ -33,9 +33,13 @@ export async function render(app) {
     offen.length ? el("ul", { className: "befunde" }, ...offen.slice(0, 6).map(befundEintrag)) : el("p", { className: "muted" }, "Keine offenen Befunde."),
     offen.length > 6 ? el("p", {}, el("a", { href: "#luecken" }, `alle ${offen.length} Befunde`)) : null);
 
-  out.push(el("h2", {}, `Zu bestätigen (${k.offen.length})`), k.offen.length
-    ? el("ul", { className: "list" }, ...k.offen.map((o) => el("li", { className: o.deckung.sicherheit === "unsicher" ? "gelb" : "" }, `${spartenName(o.sparte)}: ${app.katalog?.risiken.find((r) => r.id === o.deckung.risiko)?.name ?? o.deckung.risiko} (${o.deckung.status}${o.deckung.sicherheit === "unsicher" ? ", ohne Fundstelle" : ""}) – `, link(o.police))))
-    : el("p", { className: "muted" }, "Alles bestätigt."));
+  // «Zu bestätigen» einklappbar; Zustand bleibt gespeichert (Standard: eingeklappt).
+  const offenGemerkt = localStorage.getItem("vc-zu-bestaetigen-offen") === "1";
+  out.push(k.offen.length
+    ? el("details", { className: "klapp", open: offenGemerkt, ontoggle: (e) => localStorage.setItem("vc-zu-bestaetigen-offen", e.target.open ? "1" : "0") },
+      el("summary", {}, el("h2", {}, `Zu bestätigen (${k.offen.length})`)),
+      el("ul", { className: "list" }, ...k.offen.map((o) => el("li", { className: o.deckung.sicherheit === "unsicher" ? "gelb" : "" }, `${spartenName(o.sparte)}: ${app.katalog?.risiken.find((r) => r.id === o.deckung.risiko)?.name ?? o.deckung.risiko} (${o.deckung.status}${o.deckung.sicherheit === "unsicher" ? ", ohne Fundstelle" : ""}) – `, link(o.police)))))
+    : el("div", {}, el("h2", {}, "Zu bestätigen (0)"), el("p", { className: "muted" }, "Alles bestätigt.")));
 
   if (app.eingang.length) out.push(el("h2", {}, "Eingang"), el("p", {}, `${app.eingang.length} Datei(en) in _eingang – `, el("a", { href: "#eingang" }, "prüfen und Auftrag für den Claude-Chat kopieren")));
   return out;
