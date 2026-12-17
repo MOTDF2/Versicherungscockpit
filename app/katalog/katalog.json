@@ -17,5 +17,6 @@
     "sparten/privathaftpflicht.json",
     "sparten/rechtsschutz.json",
     "sparten/saeule_3a.json"
-  ]
+  ],
+  "lebensereignisse": "lebensereignisse.json"
 }

@@ -85,3 +85,50 @@ button.gefahr{background:var(--rot);border-color:var(--rot);color:#fff}
 button.klein{min-height:32px;padding:0 10px;font-size:14px}
 .st-duplikat,.st-kein-pdf{color:var(--muted)}.st-scan{color:var(--orange)}.st-neu{color:var(--ok)}
 td .row{margin:4px 0}
+/* Befunde und Ampel */
+.ampelzeile{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 14px}
+.ampelkachel{display:grid;gap:2px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);border-left:6px solid;text-decoration:none;color:var(--ink)}
+.ampelkachel strong{font-size:24px}.ampelkachel span{font-size:14px;color:var(--muted)}
+.stufe-rot{border-left-color:var(--rot)}.stufe-orange{border-left-color:var(--orange)}.stufe-gelb{border-left-color:var(--gelb)}.stufe-blau{border-left-color:var(--blau)}
+.befunde{list-style:none;padding:0;display:grid;gap:8px}
+.befund{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.befund p{margin:4px 0}.befund .row{margin:6px 0 0}
+.befund .ampel{width:14px;height:14px;border-radius:50%;margin-top:5px;background:var(--muted)}
+.befund.stufe-rot .ampel{background:var(--rot)}.befund.stufe-orange .ampel{background:var(--orange)}.befund.stufe-gelb .ampel{background:var(--gelb)}.befund.stufe-blau .ampel{background:var(--blau)}
+.befund.quittiert{opacity:.7}
+.links{font-size:14px}
+.hinweis{font-size:14px;border-left:4px solid;padding-left:8px;margin-top:4px}
+/* Matrix */
+.matrixwrap{max-height:75vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.matrix{margin:0;border-collapse:separate;border-spacing:0}
+.matrix th,.matrix td{border-bottom:1px solid var(--line);padding:6px 8px}
+.matrix thead th{position:sticky;top:0;background:var(--bg);z-index:2;min-width:120px;vertical-align:bottom;font-size:14px;color:var(--ink)}
+.matrix thead th.versteckt{background:var(--panel)}
+.matrix .rk{position:sticky;left:0;background:var(--bg);z-index:1;min-width:220px;max-width:280px;font-weight:500;text-align:left}
+.matrix thead .rk{z-index:3}
+.matrix tr.gruppe th{background:var(--panel);text-align:left;font-size:14px;color:var(--muted);position:static}
+.matrix tr.doppel-schaden .rk{box-shadow:inset 5px 0 var(--orange)}
+.matrix tr.doppel-summe .rk{box-shadow:inset 5px 0 var(--blau)}
+.matrix tr.doppel-gemischt .rk{box-shadow:inset 5px 0 var(--gelb)}
+.matrix tr.markiert th,.matrix tr.markiert td{background:light-dark(#e6f2f4,#13323a)}
+.zellen{text-align:center}
+.zelle{display:inline-grid;gap:1px;min-width:4.5em;min-height:32px;padding:3px 6px;border-radius:5px;border:1px solid var(--line);font-size:13px;font-weight:600;background:var(--bg);color:var(--ink);cursor:pointer;line-height:1.2}
+.zelle small{font-weight:400;font-size:12px;color:var(--muted)}
+.z-gedeckt{border-color:var(--ok);color:var(--ok)}.z-teilweise{border-color:var(--orange);color:var(--orange)}
+.z-bedingt{border:2px dashed var(--orange);color:var(--orange)}.z-nicht_gedeckt{border-color:var(--rot);color:var(--rot)}
+.z-unklar,.zelle.unsicher{background:light-dark(#fff8d6,#2e2a12);color:var(--ink)}
+.z-fehlt{border-style:dotted;color:var(--muted);cursor:default;font-weight:400}
+.legende{font-size:14px;color:var(--muted);line-height:2.2}
+.legende .zelle{cursor:default;min-width:0}
+.doppel-schaden-mark{border-left:5px solid var(--orange);padding-left:4px}.doppel-summe-mark{border-left:5px solid var(--blau);padding-left:4px}
+label.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;margin:0}
+label.check input{width:20px;height:20px}
+/* Profil */
+.profil fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 16px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+.profil legend{font-weight:600;padding:0 6px}
+.profil fieldset:first-child{display:block}
+.feld input,.feld select{display:block;width:100%;margin-top:4px}
+.personen input,.personen select{width:100%}
+.personen td{padding:4px 6px}
+.checkliste li{margin:10px 0}
+.dlg p{white-space:pre-line}

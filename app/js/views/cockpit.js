@@ -3,6 +3,7 @@ import { el, balken } from "../util/dom.js";
 import { chf, datum } from "../util/format.js";
 import { kennzahlen } from "../data/kennzahlen.js";
 import { spartenName } from "../main.js";
+import { ampel, befundEintrag } from "./befund.js";
 
 export async function render(app) {
   const k = kennzahlen(app.policen);
@@ -10,6 +11,7 @@ export async function render(app) {
   const diff = k.vorjahr && k.diesesJahr ? k.diesesJahr - k.vorjahr : null;
 
   const out = [
+    !app.profil?.haushalt?.personen?.length ? el("div", { className: "box" }, "Profil noch leer – für die Lückenanalyse ", el("a", { href: "#luecken" }, "Profil ausfüllen"), ".") : null,
     el("h1", {}, k.aktiv ? `${k.aktiv} aktive ${k.aktiv === 1 ? "Police" : "Policen"}, ${chf(k.total, { dezimal: false })} pro Jahr` : "Noch keine Policen erfasst"),
     el("div", { className: "kpis" },
       el("div", { className: "kpi" }, el("span", {}, "Jahresprämie total"), el("strong", {}, chf(k.total))),
@@ -25,7 +27,10 @@ export async function render(app) {
     ? el("ul", { className: "list" }, ...k.naechste.map((f) => el("li", {}, el("strong", {}, datum(f.datum)), ` – in ${f.tage} Tagen – ${f.text} – `, link(f.police))))
     : el("p", { className: "muted" }, "Keine Fristen in den nächsten 90 Tagen."));
 
-  out.push(el("h2", {}, "Befunde"), el("p", { className: "muted" }, "Doppeldeckungen und Lücken folgen in Etappe 2."));
+  const offen = app.befunde.filter((b) => !b.quittiert);
+  out.push(el("h2", {}, "Befunde"), ampel(app.befunde),
+    offen.length ? el("ul", { className: "befunde" }, ...offen.slice(0, 6).map(befundEintrag)) : el("p", { className: "muted" }, "Keine offenen Befunde."),
+    offen.length > 6 ? el("p", {}, el("a", { href: "#luecken" }, `alle ${offen.length} Befunde`)) : null);
 
   out.push(el("h2", {}, `Zu bestätigen (${k.offen.length})`), k.offen.length
     ? el("ul", { className: "list" }, ...k.offen.map((o) => el("li", { className: o.deckung.sicherheit === "unsicher" ? "gelb" : "" }, `${spartenName(o.sparte)}: ${app.katalog?.risiken.find((r) => r.id === o.deckung.risiko)?.name ?? o.deckung.risiko} (${o.deckung.status}${o.deckung.sicherheit === "unsicher" ? ", ohne Fundstelle" : ""}) – `, link(o.police))))

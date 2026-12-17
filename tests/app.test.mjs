@@ -12,6 +12,8 @@ import { pruefeEingang, auftragEinlesen } from "../app/js/data/eingang.js";
 import { pruefePolice } from "../app/js/data/schema.js";
 import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../app/js/data/police.js";
 import { sha256 } from "../app/js/util/hash.js";
+import { apply } from "../app/js/data/jsonlogic.js";
+import { kontext, auswerten, mitQuittierungen } from "../app/js/data/regeln.js";
 
 const APP = new URL("../app/", import.meta.url);
 const laden = async (p) => JSON.parse(await readFile(new URL(p, APP), "utf8"));
@@ -55,7 +57,7 @@ await test("Schreiben prüft schemaVersion, Papierkorb statt Löschen", async ()
 const std = await ladeStandard(laden);
 
 await test("Katalog: Standard vollständig, Prüfung ohne Fehlalarm", () => {
-  const k = merge(std, { sparten: [], risiken: [], regeln: { kuendigung: [], fristen: [], pruefung: [] } });
+  const k = merge(std, { sparten: [], risiken: [], regeln: { kuendigung: [], fristen: [], pruefung: [] }, lebensereignisse: [] });
   assert.equal(k.sparten.length, 11);
   assert.deepEqual(k.warnungen, []);
 });
@@ -178,6 +180,73 @@ await test("M4 Archivieren verschiebt Ordner, nichts geht verloren", async () =>
   assert.ok(!(await h.exists(`policen/${p.id}/police.json`)));
   assert.equal(await h.readText(`archiv/${p.id}/dokumente/police.pdf`), "PDF");
   assert.equal((await readJson(h, `archiv/${p.id}/police.json`)).status, "gekuendigt");
+});
+
+await test("JSON-Logic wie json-logic-js", () => {
+  const d = { a: { b: 3 }, leer: [], n: null };
+  assert.equal(apply({ var: "a.b" }, d), 3);
+  assert.equal(apply({ var: "x.y" }, d), null);
+  assert.equal(apply({ var: ["x", 7] }, d), 7);
+  assert.equal(apply({ "!!": { var: "leer" } }, d), false);
+  assert.equal(apply({ ">": [95000, { var: "n" }] }, d), true);          // die bekannte Falle
+  assert.equal(apply({ and: [{ "!!": { var: "n" } }, { ">": [95000, { var: "n" }] }] }, d), false);
+  assert.equal(apply({ "==": [{ var: "a.b" }, "3"] }, d), true);
+  assert.equal(apply({ if: [false, 1, { or: [0, "x"] }] }, d), "x");
+  assert.equal(apply({ in: ["b", ["a", "b"]] }, d), true);
+  assert.throws(() => apply({ foo: [1] }, d), /Unbekannter/);
+});
+
+const katalogStd = merge(std, { sparten: [], risiken: [], regeln: { kuendigung: [], fristen: [], pruefung: [] }, lebensereignisse: [] });
+const beispielPolice = await laden("beispiele/police.beispiel.json");
+const beispielProfil = await laden("beispiele/profil.beispiel.json");
+const erwartet = await laden("beispiele/befunde.erwartet.json");
+
+await test("Abnahme Etappe 2: Beispieldaten ergeben genau befunde.erwartet.json", () => {
+  const b = auswerten(katalogStd, kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-20" }));
+  const ids = [...new Set(b.map((x) => x.regel))].sort();
+  assert.deepEqual(ids, [...erwartet.befunde].sort());
+  for (const nicht of erwartet.nichtErwartet) assert.ok(!ids.includes(nicht), nicht);
+  const uv = b.find((x) => x.regel === "R-HAUSRAT-UNTERVERSICHERUNG");
+  assert.equal(uv.bezug.policeId, beispielPolice.id);
+});
+
+await test("M5 Abnahme: UVG-NBU + KVG-Unfalldeckung → R-UVG-KVG-SISTIERUNG", () => {
+  const kk = { schemaVersion: 1, id: "2026-kk_grund-test-0001", status: "aktiv", bausteine: [{ sparte: "kk_grund", praemie: 400, details: { unfalldeckung: "eingeschlossen" }, deckungen: [] }] };
+  const b = auswerten(katalogStd, kontext({ policen: [beispielPolice, kk], profil: beispielProfil, katalog: katalogStd }));
+  assert.ok(b.some((x) => x.regel === "R-UVG-KVG-SISTIERUNG" && x.bezug.policeId === kk.id));
+});
+
+await test("M6 Abnahme: E-Bike ohne Velo-/Diebstahldeckung → R-VELO-OHNE-DECKUNG", () => {
+  const p = JSON.parse(JSON.stringify(beispielPolice));
+  p.bausteine[0].deckungen = p.bausteine[0].deckungen.filter((d) => d.risiko !== "diebstahl_einfach_auswaerts");
+  const profil = { ...beispielProfil, mobilitaet: { ...beispielProfil.mobilitaet, velos: 0, eBikes: 1 } };
+  const b = auswerten(katalogStd, kontext({ policen: [p], profil, katalog: katalogStd }));
+  const r = b.find((x) => x.regel === "R-VELO-OHNE-DECKUNG");
+  assert.equal(r?.stufe, "rot");
+});
+
+await test("Doppeldeckung: Schaden orange, Summe blau, bedingt gelb", () => {
+  const zweite = { schemaVersion: 1, id: "2025-karten-test-0002", status: "aktiv", bausteine: [{ sparte: "karten_mitgliedschaften", praemie: 0, details: {}, deckungen: [
+    { risiko: "diebstahl_einfach_auswaerts", status: "bedingt", bedingungen: "nur mit Karte bezahlt", sicherheit: "sicher", quelle: { dokument: "k.pdf", seite: 2 }, bestaetigt: true },
+    { risiko: "feuer", status: "gedeckt", sicherheit: "sicher", quelle: { dokument: "k.pdf", seite: 3 }, bestaetigt: true } ] }] };
+  const b = auswerten(katalogStd, kontext({ policen: [beispielPolice, zweite], profil: beispielProfil, katalog: katalogStd }));
+  const d = b.filter((x) => x.regel === "G-DOPPEL-SCHADEN");
+  assert.deepEqual(d.map((x) => x.bezug.risiko).sort(), ["diebstahl_einfach_auswaerts", "feuer"]);
+  assert.ok(d.every((x) => x.stufe === "orange"));
+  assert.ok(b.some((x) => x.regel === "G-BEDINGT" && x.bezug.risiko === "diebstahl_einfach_auswaerts"));
+});
+
+await test("Quittierung bleibt bei gleichen Daten, verfällt bei geänderten", () => {
+  const ktx = kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd });
+  const b1 = mitQuittierungen(auswerten(katalogStd, ktx), null);
+  const uv = b1.find((x) => x.regel === "R-HAUSRAT-UNTERVERSICHERUNG");
+  uv.quittiert = { am: "2026-12-21", begruendung: "Unterversicherungsverzicht vorhanden" };
+  const alt = { befunde: b1 };
+  const b2 = mitQuittierungen(auswerten(katalogStd, ktx), alt);
+  assert.ok(b2.find((x) => x.regel === "R-HAUSRAT-UNTERVERSICHERUNG").quittiert);
+  const profil2 = { ...beispielProfil, wohnen: { ...beispielProfil.wohnen, hausratNeuwertChf: 120000 } };
+  const b3 = mitQuittierungen(auswerten(katalogStd, kontext({ policen: [beispielPolice], profil: profil2, katalog: katalogStd })), alt);
+  assert.equal(b3.find((x) => x.regel === "R-HAUSRAT-UNTERVERSICHERUNG").quittiert, null);
 });
 
 console.log(`\n${n} Tests bestanden`);

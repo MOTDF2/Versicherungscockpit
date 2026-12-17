@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "stand": "2026-12",
+  "hinweis": "Checklisten für den Lebensereignis-Check (M6). Rechtliche Aussagen nur mit Verweis auf eine Regel aus regeln.json (Feld regel). Eigene Ergänzungen in Datenordner/_system/katalog/eigene/lebensereignisse.json (Merge per id).",
+  "ereignisse": [
+    {
+      "id": "umzug",
+      "name": "Umzug",
+      "punkte": [
+        { "text": "Neue Adresse allen Versicherern melden; Hausrat: versicherter Ort ändern.", "sparten": ["hausrat"] },
+        { "text": "Hausrat-Versicherungssumme an neue Wohnung und Einrichtung anpassen (Unterversicherung vermeiden).", "sparten": ["hausrat"], "regel": "R-HAUSRAT-UNTERVERSICHERUNG" },
+        { "text": "Mieterschaden in der Privathaftpflicht prüfen (Wohnungsübergabe).", "sparten": ["privathaftpflicht"] },
+        { "text": "Wohnkanton gewechselt: Prämienregion der Grundversicherung ändert sich – Prämie und Modell prüfen.", "sparten": ["kk_grund"] },
+        { "text": "Motorfahrzeug: Halteradresse und Standort melden.", "sparten": ["motorfahrzeug"] },
+        { "text": "Profil (Wohnen) im Cockpit aktualisieren." }
+      ]
+    },
+    {
+      "id": "fahrzeug",
+      "name": "Neues Fahrzeug (Auto, Motorrad, E-Bike)",
+      "punkte": [
+        { "text": "Motorfahrzeug-Haftpflicht vor der ersten Fahrt abschliessen (Versicherungsnachweis für die Einlösung).", "sparten": ["motorfahrzeug"], "regel": "R-MFZ-HAFTPFLICHT-FEHLT" },
+        { "text": "Kasko (Teil-/Vollkasko) je nach Fahrzeugwert und Finanzierung/Leasing prüfen.", "sparten": ["motorfahrzeug"] },
+        { "text": "Velo/E-Bike: Diebstahl auswärts bzw. Velodiebstahl in der Hausrat prüfen.", "sparten": ["hausrat"], "regel": "R-VELO-OHNE-DECKUNG" },
+        { "text": "Profil (Mobilität) im Cockpit aktualisieren." }
+      ]
+    },
+    {
+      "id": "stellenwechsel",
+      "name": "Stellenwechsel, Pensum unter 8 Stunden pro Woche, Stellenaufgabe",
+      "punkte": [
+        { "text": "Ohne UVG-Deckung für Nichtberufsunfälle: Unfalldeckung der Krankenkasse wieder einschliessen.", "sparten": ["kk_grund"], "regel": "R-KVG-UNFALL-EINSCHLIESSEN" },
+        { "text": "Neuer Arbeitgeber mit UVG: Unfalldeckung der Krankenkasse sistieren lassen.", "sparten": ["kk_grund"], "regel": "R-UVG-KVG-SISTIERUNG" },
+        { "text": "Kollektive Krankentaggeld- und Pensionskassenleistungen des neuen Arbeitgebers erfassen (versteckte Deckungen).", "sparten": ["arbeitgeber_kollektiv"] },
+        { "text": "Profil (Erwerb) im Cockpit aktualisieren." }
+      ]
+    },
+    {
+      "id": "pensionierung",
+      "name": "Pensionierung",
+      "punkte": [
+        { "text": "UVG endet mit dem Arbeitsverhältnis: Unfalldeckung der Krankenkasse einschliessen.", "sparten": ["kk_grund"], "regel": "R-KVG-UNFALL-EINSCHLIESSEN" },
+        { "text": "Arbeitgeber-Deckungen (Taggeld, BVG-Risiko) fallen weg – Lücken prüfen.", "sparten": ["arbeitgeber_kollektiv"] },
+        { "text": "Säule 3a: Bezug und Vertragsende planen.", "sparten": ["saeule_3a"] },
+        { "text": "Profil (Erwerb) im Cockpit aktualisieren." }
+      ]
+    },
+    {
+      "id": "kind_lehre",
+      "name": "Kind beginnt eine Lehre",
+      "punkte": [
+        { "text": "Lehrbetrieb versichert über UVG auch Nichtberufsunfälle (ab 8 Stunden pro Woche) – Unfalldeckung der Krankenkasse des Kindes sistieren.", "sparten": ["kk_grund"], "regel": "R-UVG-KVG-SISTIERUNG" },
+        { "text": "Privathaftpflicht: Mitversicherung des Kindes und Altersgrenzen prüfen.", "sparten": ["privathaftpflicht"] },
+        { "text": "Profil (Haushalt) im Cockpit aktualisieren." }
+      ]
+    },
+    {
+      "id": "grosse_reise",
+      "name": "Grosse Reise (ausserhalb Europas)",
+      "punkte": [
+        { "text": "Heilungskosten im Ausland: Grundversicherung nur begrenzt – Zusatz- oder Reiseversicherung prüfen.", "sparten": ["kk_zusatz", "kk_grund"], "regel": "R-AUSLAND-HEILUNGSKOSTEN" },
+        { "text": "Annullierungskosten und Assistance (auch über Kreditkarte oder Mitgliedschaft) prüfen.", "sparten": ["karten_mitgliedschaften"], "regel": "R-ANNULLATION" },
+        { "text": "Notfallnummern der Assistance auf das Handy (Notfallblatt).", "sparten": [] },
+        { "text": "Profil (Reisen) im Cockpit aktualisieren." }
+      ]
+    }
+  ]
+}

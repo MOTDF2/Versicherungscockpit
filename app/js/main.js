@@ -3,21 +3,24 @@ import { $, el } from "./util/dom.js";
 import { fsaAvailable, gemerkterOrdner, berechtigung, createFsaHost } from "./host/fsa.js";
 import { ladeStandard, kopiereStandard, ladeEigene, merge } from "./data/katalog.js";
 import { istEingerichtet, ladePolicen, eingangDateien } from "./data/ordner.js";
-import { readJson } from "./data/store.js";
+import { readJson, writeJson } from "./data/store.js";
+import { kontext, auswerten, mitQuittierungen, befundeDatei, geaendert } from "./data/regeln.js";
+import * as matrix from "./views/matrix.js";
+import * as luecken from "./views/luecken.js";
 import * as einrichten from "./views/einrichten.js";
 import * as cockpit from "./views/cockpit.js";
 import * as policen from "./views/policen.js";
 import * as einstellungen from "./views/einstellungen.js";
 import * as eingang from "./views/eingang.js";
 
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.3.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
   ["policen", "Policen", policen],
   ["eingang", "Eingang", eingang],
-  ["matrix", "Deckungsmatrix", null, 2],
-  ["luecken", "Lücken", null, 2],
+  ["matrix", "Deckungsmatrix", matrix],
+  ["luecken", "Lücken und Profil", luecken],
   ["fragen", "Fragen", null, 3],
   ["faelle", "Fälle", null, 3],
   ["offerten", "Offerten", null, 4],
@@ -32,7 +35,7 @@ export const app = {
   exportHost: null,     // freigegebener Exportordner (optional)
   status: "start",      // start | kein-fsa | kein-ordner | freigabe-noetig | nicht-eingerichtet | bereit
   standard: null, katalog: null,
-  policen: [], policenFehler: [], eingang: [], profil: null, einstellungen: null,
+  policen: [], policenFehler: [], eingang: [], profil: null, einstellungen: null, befunde: [], kontext: null,
   installPrompt: null,
 };
 
@@ -66,10 +69,22 @@ export async function datenNeuLaden() {
   app.eingang = await eingangDateien(h);
   app.profil = await readJson(h, "_system/profil.json", null);
   app.einstellungen = await readJson(h, "_system/einstellungen.json", null);
+  await befundeAktualisieren();
+}
+
+/** Prüfregeln auswerten, Quittierungen übernehmen, befunde.json nur bei Änderung schreiben. */
+export async function befundeAktualisieren() {
+  const h = app.host;
+  const alt = await readJson(h, "_system/befunde.json", null).catch(() => null);
+  app.kontext = kontext({ policen: app.policen, profil: app.profil ?? {}, katalog: app.katalog });
+  const neu = mitQuittierungen(auswerten(app.katalog, app.kontext), alt);
+  if (geaendert(alt, neu)) await writeJson(h, "_system/befunde.json", befundeDatei(neu), { aktion: "befunde.aktualisiert", details: `${neu.length} Befunde` });
+  app.befunde = neu;
 }
 
 function renderNav(cur) {
-  const zaehler = { policen: app.policen.filter((p) => p.status === "aktiv").length || "", eingang: app.eingang.length || "" };
+  const offeneBef = (app.befunde ?? []).filter((b) => !b.quittiert);
+  const zaehler = { luecken: offeneBef.filter((b) => b.stufe === "rot").length || "", policen: app.policen.filter((p) => p.status === "aktiv").length || "", eingang: app.eingang.length || "" };
   $("#nav").replaceChildren(...VIEWS.map(([id, name, mod, etappe]) => {
     const a = el("a", { href: "#" + id, className: mod ? "" : "off", title: etappe ? `folgt in Etappe ${etappe}` : null }, el("span", {}, name), el("small", {}, String(zaehler[id] ?? (etappe ? "E" + etappe : ""))));
     if (id === cur) a.setAttribute("aria-current", "page");
@@ -89,7 +104,7 @@ export async function route() {
     main.replaceChildren(el("h1", {}, v[1]), el("p", { className: "lead muted" }, `Diese Ansicht folgt in Etappe ${v[3]}.`));
     return;
   }
-  try { main.replaceChildren(kopf, ...(await v[2].render(app))); }
+  try { main.replaceChildren(kopf, ...(await v[2].render(app)).filter((x) => x != null && x !== false)); }
   catch (e) { console.error(e); main.replaceChildren(el("h1", {}, v[1]), el("div", { className: "box box-rot", role: "alert" }, "Fehler: " + e.message)); }
   main.focus({ preventScroll: true });
 }
