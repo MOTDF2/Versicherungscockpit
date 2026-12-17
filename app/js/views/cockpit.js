@@ -31,6 +31,6 @@ export async function render(app) {
     ? el("ul", { className: "list" }, ...k.offen.map((o) => el("li", { className: o.deckung.sicherheit === "unsicher" ? "gelb" : "" }, `${spartenName(o.sparte)}: ${app.katalog?.risiken.find((r) => r.id === o.deckung.risiko)?.name ?? o.deckung.risiko} (${o.deckung.status}${o.deckung.sicherheit === "unsicher" ? ", ohne Fundstelle" : ""}) – `, link(o.police))))
     : el("p", { className: "muted" }, "Alles bestätigt."));
 
-  if (app.eingang.length) out.push(el("h2", {}, "Eingang"), el("p", {}, `${app.eingang.length} Datei(en) in _eingang. Einlesen im Claude-Chat mit dem Skill «versicherungs-check» (Ablauf A).`));
+  if (app.eingang.length) out.push(el("h2", {}, "Eingang"), el("p", {}, `${app.eingang.length} Datei(en) in _eingang – `, el("a", { href: "#eingang" }, "prüfen und Auftrag für den Claude-Chat kopieren")));
   return out;
 }

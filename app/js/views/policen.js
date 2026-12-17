@@ -1,7 +1,38 @@
 // M4 Policen (Basis): Liste mit Filtern, Detail mit Bausteinen, Deckungen, Fundstellen, Dokumenten.
-import { el, button, balken, meldung } from "../util/dom.js";
+import { el, button, balken, meldung, dialog } from "../util/dom.js";
 import { chf, datum } from "../util/format.js";
-import { spartenName } from "../main.js";
+import { spartenName, datenNeuLaden, route } from "../main.js";
+import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../data/police.js";
+import { pruefePolice, DECKUNG_STATUS } from "../data/schema.js";
+import { inPapierkorb } from "../data/store.js";
+
+async function sichern(app, ergebnis, aktion) {
+  await speicherePolice(app.host, ergebnis.police, { wer: "hand", aktion, details: ergebnis.details });
+  await datenNeuLaden(); await route(); meldung("Gespeichert: " + (ergebnis.details || "keine Änderung"), "ok");
+}
+
+async function deckungBearbeiten(app, p, bi, di) {
+  const d = p.bausteine[bi].deckungen[di];
+  if (d.bestaetigt && !(await dialog({ titel: "Bestätigte Deckung ändern?", text: "Diese Werte sind bereits bestätigt. Die Änderung wird mit «hand» protokolliert.", ok: "Ja, ändern" }))) return;
+  const w = await dialog({ titel: "Deckung bearbeiten", text: app.katalog?.risiken.find((r) => r.id === d.risiko)?.name ?? d.risiko, ok: "Speichern", felder: [
+    { key: "status", label: "Status", typ: "auswahl", wert: d.status, optionen: DECKUNG_STATUS.map((x) => [x, STATUS_TEXT[x]]) },
+    { key: "summe", label: "Summe (CHF)", typ: "zahl", wert: d.summe },
+    { key: "selbstbehalt", label: "Selbstbehalt (CHF)", typ: "zahl", wert: d.selbstbehalt },
+    { key: "bedingungen", label: "Bedingungen", typ: "text", wert: d.bedingungen },
+    { key: "ausschluesse", label: "Ausschlüsse", typ: "text", wert: d.ausschluesse } ] });
+  if (w) await sichern(app, aendereDeckung(p, bi, di, w, { bestaetigteUeberschreiben: true }), "deckung.geaendert");
+}
+
+async function policeBearbeiten(app, p) {
+  const felder = [
+    ["status", "Status", "auswahl", [["aktiv", "aktiv"], ["sistiert", "sistiert"], ["gekuendigt", "gekündigt"], ["abgelaufen", "abgelaufen"]]],
+    ["policeNr", "Policen-Nr.", "text"], ["versicherer.hotline", "Hotline", "text"], ["versicherer.schadenHotline", "Schaden-Hotline", "text"],
+    ["versicherer.assistance24h", "24h-Assistance", "text"], ["kuendigung.naechsterTermin", "Nächster Kündigungstermin", "datum"],
+    ["kuendigung.spaetestensEingang", "Kündigung eintreffend bis", "datum"], ["notizen", "Notizen", "textarea"],
+  ].map(([key, label, typ, optionen]) => ({ key, label, typ, optionen, wert: key.split(".").reduce((o, k) => o?.[k], p) }));
+  const w = await dialog({ titel: "Police bearbeiten", ok: "Speichern", felder });
+  if (w) await sichern(app, aenderePolice(p, w), "police.geaendert");
+}
 
 const filter = { sparte: "", status: "aktiv", versicherer: "" };
 const STATUS_TEXT = { gedeckt: "gedeckt", teilweise: "teilweise", bedingt: "bedingt", nicht_gedeckt: "nicht gedeckt", unklar: "unklar" };
@@ -14,9 +45,28 @@ function select(id, label, werte, wert, onchange) {
 }
 
 function detail(app, p) {
+  const schemaFehler = pruefePolice((({ _ordner, ...x }) => x)(p));
+  const offen = [];
+  (p.bausteine ?? []).forEach((b, bi) => (b.deckungen ?? []).forEach((d, di) => { if (!d.bestaetigt && d.quelle && d.sicherheit === "sicher") offen.push([bi, di]); }));
+  const archiviert = p._ordner.startsWith("archiv/");
   const out = [
     el("p", {}, el("a", { href: "#policen", onclick: () => sessionStorage.removeItem("vc-police") }, "← alle Policen")),
     el("h1", {}, `${p.versicherer?.name ?? "?"} · ${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")}`),
+    schemaFehler.length ? el("div", { className: "box box-rot" }, "police.json weicht vom Schema ab: " + schemaFehler.join("; ")) : null,
+    archiviert ? el("div", { className: "box" }, "Archiviert – nur Ansicht.") : el("div", { className: "row" },
+      button("Police bearbeiten", () => policeBearbeiten(app, p)),
+      offen.length ? button(`${offen.length} Deckung(en) mit Fundstelle bestätigen`, async () => {
+        if (!(await dialog({ titel: "Deckungen bestätigen?", text: `${offen.length} Deckung(en) mit Fundstelle werden als bestätigt markiert. Vorher die Werte unten prüfen.`, ok: "Bestätigen" }))) return;
+        let r = { police: p, details: "" };
+        for (const [bi, di] of offen) r = { police: bestaetigeDeckung(r.police, bi, di).police, details: `${offen.length} Deckungen bestätigt` };
+        await sichern(app, r, "deckung.bestaetigt");
+      }, { sec: true }) : null,
+      button("Archivieren", async () => {
+        const w = await dialog({ titel: "Police archivieren?", text: `Der Ordner wird nach archiv/ verschoben. Nichts wird gelöscht.`, ok: "Archivieren", felder: [{ key: "status", label: "Neuer Status", typ: "auswahl", wert: "gekuendigt", optionen: [["gekuendigt", "gekündigt"], ["abgelaufen", "abgelaufen"]] }] });
+        if (!w) return;
+        const ziel = await archiviere(app.host, p, w.status);
+        sessionStorage.removeItem("vc-police"); await datenNeuLaden(); await route(); meldung("Archiviert nach " + ziel, "ok");
+      }, { sec: true })),
     el("dl", { className: "facts" },
       ...[["Policen-Nr.", p.policeNr], ["Status", p.status], ["Laufzeit", `${datum(p.beginn)} – ${datum(p.ablauf)}`], ["Verlängerung", p.verlaengerung],
         ["Prämie", p.praemie ? `${chf(p.praemie.total)} ${p.praemie.periode === "jaehrlich" ? "jährlich" : p.praemie.periode ?? ""}, fällig ${p.praemie.faellig ?? "–"}` : "–"],
@@ -25,7 +75,7 @@ function detail(app, p) {
         ["Versicherte Personen", (p.versichertePersonen ?? []).join(", ")]]
         .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v || "–")])),
   ];
-  for (const b of p.bausteine ?? []) {
+  for (const [bi, b] of (p.bausteine ?? []).entries()) {
     out.push(el("h2", {}, `${spartenName(b.sparte)} · ${betrag(b.praemie)} Prämie`));
     const felder = app.katalog?.sparten.find((s) => s.id === b.sparte)?.felder ?? [];
     const det = Object.entries(b.details ?? {}).map(([k, v]) => {
@@ -37,11 +87,15 @@ function detail(app, p) {
     const risikoName = (id) => app.katalog?.risiken.find((r) => r.id === id)?.name ?? id;
     out.push(el("div", { className: "scroll" }, el("table", { className: "stack" },
       el("thead", {}, el("tr", {}, ...["Risiko", "Status", "Summe", "Selbstbehalt", "Fundstelle", "Bestätigt"].map((h) => el("th", {}, h)))),
-      el("tbody", {}, ...(b.deckungen ?? []).map((d) => el("tr", { className: d.sicherheit === "unsicher" ? "gelb" : "" },
+      el("tbody", {}, ...(b.deckungen ?? []).map((d, di) => el("tr", { className: d.sicherheit === "unsicher" ? "gelb" : "" },
         el("td", {}, risikoName(d.risiko), d.bedingungen ? el("div", { className: "muted" }, d.bedingungen) : null, d.ausschluesse ? el("div", { className: "muted" }, "Ausschluss: " + d.ausschluesse) : null),
         el("td", { className: "dk dk-" + d.status }, STATUS_TEXT[d.status] ?? d.status),
         el("td", {}, betrag(d.summe)), el("td", {}, betrag(d.selbstbehalt)),
-        el("td", {}, fundstelle(d.quelle)), el("td", {}, d.bestaetigt ? "ja" : "nein")))))));
+        el("td", {}, fundstelle(d.quelle)),
+        el("td", {}, d.bestaetigt ? (d.geaendertVon === "hand" ? "ja (Hand)" : "ja") : "nein",
+          archiviert ? null : el("div", { className: "row" },
+            d.bestaetigt ? null : button("bestätigen", () => sichern(app, bestaetigeDeckung(p, bi, di), "deckung.bestaetigt"), { klein: true }),
+            button("bearbeiten", () => deckungBearbeiten(app, p, bi, di), { sec: true, klein: true })))))))));
   }
   if (p.praemienVerlauf?.length) out.push(el("h2", {}, "Prämienverlauf"), balken(p.praemienVerlauf.map((v) => ({ label: String(v.jahr), wert: v.total })), (v) => chf(v)));
   out.push(el("h2", {}, "Dokumente"));
@@ -50,7 +104,14 @@ function detail(app, p) {
       const pfad = `${p._ordner}/dokumente/${d.datei}`;
       if (!(await app.host.exists(pfad))) return meldung(`Datei fehlt: ${pfad}`, "rot");
       window.open(await app.host.blobUrl(pfad), "_blank", "noopener");
-    }, { sec: true })))) : el("p", { className: "muted" }, "Keine Dokumente."));
+    }, { sec: true, klein: true }), " ",
+    archiviert ? null : button("in Papierkorb", async () => {
+      const pfad = `${p._ordner}/dokumente/${d.datei}`;
+      if (!(await dialog({ titel: "Dokument entfernen?", text: `«${d.datei}» wird nach _papierkorb/ im Datenordner verschoben und aus der Police ausgetragen. Nichts wird endgültig gelöscht.`, ok: "Verschieben", gefahr: true }))) return;
+      if (await app.host.exists(pfad)) await inPapierkorb(app.host, pfad, "hand");
+      const neu = JSON.parse(JSON.stringify(p)); neu.dokumente = neu.dokumente.filter((x) => x.datei !== d.datei);
+      await sichern(app, { police: neu, details: `Dokument ${d.datei} in Papierkorb` }, "dokument.entfernt");
+    }, { sec: true, klein: true })))) : el("p", { className: "muted" }, "Keine Dokumente."));
   if (p.notizen) out.push(el("h2", {}, "Notizen"), el("p", {}, p.notizen));
   if (p.offenePunkte?.length) out.push(el("h2", {}, "Offene Punkte"), el("ul", { className: "list" }, ...p.offenePunkte.map((x) => el("li", {}, x))));
   out.push(el("p", { className: "muted" }, `Ordner: ${p._ordner} · geändert ${p.geaendert?.replace("T", " ") ?? "–"} von ${p.geaendertVon ?? "–"}`));

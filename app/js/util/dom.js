@@ -15,8 +15,8 @@ export function el(tag, props = {}, ...kids) {
   return e;
 }
 
-export function button(label, fn, { sec = false, id } = {}) {
-  const b = el("button", { type: "button", className: sec ? "sec" : "", id }, label);
+export function button(label, fn, { sec = false, id, klein = false, gefahr = false } = {}) {
+  const b = el("button", { type: "button", className: [sec && "sec", klein && "klein", gefahr && "gefahr"].filter(Boolean).join(" "), id }, label);
   b.addEventListener("click", async () => {
     b.disabled = true;
     try { await fn(b); } catch (e) { meldung(e.message, "rot"); console.error(e); } finally { b.disabled = false; }
@@ -38,4 +38,38 @@ export function balken(zeilen, fmt = String) {
     const b = el("span", { className: "bar" }); b.style.width = (100 * z.wert / max).toFixed(1) + "%";
     return el("div", { className: "barrow" }, el("span", { className: "barlabel" }, z.label), el("span", { className: "bartrack" }, b), el("span", { className: "barval" }, fmt(z.wert)));
   }));
+}
+
+/**
+ * Eigener Dialog (confirm() ist in Apps unzuverlässig). felder: [{key,label,typ:"text"|"zahl"|"auswahl"|"datum"|"textarea",wert,optionen}]
+ * Gibt null (abgebrochen) oder { key: wert } zurück; ohne Felder true/null.
+ */
+export function dialog({ titel, text, felder = [], ok = "OK", abbrechen = "Abbrechen", gefahr = false }) {
+  return new Promise((resolve) => {
+    const inputs = felder.map((f, i) => {
+      const id = "dlg-" + i;
+      let inp;
+      if (f.typ === "auswahl") inp = el("select", { id }, ...f.optionen.map(([v, t]) => el("option", { value: v, selected: String(v) === String(f.wert ?? "") }, t)));
+      else if (f.typ === "textarea") inp = el("textarea", { id, rows: 4, value: f.wert ?? "" });
+      else inp = el("input", { id, type: f.typ === "zahl" ? "number" : f.typ === "datum" ? "date" : "text", step: f.typ === "zahl" ? "any" : null, value: f.wert ?? "" });
+      return { f, inp, wrap: el("label", { htmlFor: id }, f.label, inp) };
+    });
+    const d = el("dialog", { className: "dlg" });
+    const fertig = (wert) => { d.close(); d.remove(); resolve(wert); };
+    const okBtn = el("button", { type: "button", className: gefahr ? "gefahr" : "", onclick: () => {
+      if (!felder.length) return fertig(true);
+      const out = {};
+      for (const { f, inp } of inputs) {
+        const v = inp.value.trim();
+        out[f.key] = f.typ === "zahl" ? (v === "" ? null : Number(v)) : v === "" ? (f.typ === "datum" ? null : "") : v;
+      }
+      fertig(out);
+    } }, ok);
+    d.append(...[el("h2", {}, titel), text ? el("p", {}, text) : null, ...inputs.map((x) => x.wrap),
+      el("div", { className: "row" }, okBtn, el("button", { type: "button", className: "sec", onclick: () => fertig(null) }, abbrechen))].filter(Boolean));
+    d.addEventListener("cancel", (e) => { e.preventDefault(); fertig(null); });
+    document.body.append(d);
+    d.showModal();
+    (inputs[0]?.inp ?? okBtn).focus();
+  });
 }

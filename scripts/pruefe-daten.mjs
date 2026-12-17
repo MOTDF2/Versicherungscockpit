@@ -29,6 +29,8 @@ const AUSNAHMEN = ["4111 1111 1111 1111", "756.1234.5678.97", "CH93 0076 2011 62
 
 for (const f of dateien) {
   if (/\.(png|jpg|jpeg|gif|webp|ico)$/i.test(f)) continue;
+  // Fremdbibliotheken (minifiziert, Zahlenfolgen ohne Bezug zu Daten) – Herkunft und SHA-256 in app/lib/*/QUELLE.txt
+  if (f.startsWith("app/lib/")) continue;
   let text; try { text = readFileSync(f, "utf8"); } catch { continue; }
   let sauber = text; for (const a of AUSNAHMEN) sauber = sauber.split(a).join("");
   for (const [name, re] of MUSTER) { const m = sauber.match(re); if (m) fehler.push(`${f}: ${name} gefunden («${m[0]}»)`); }

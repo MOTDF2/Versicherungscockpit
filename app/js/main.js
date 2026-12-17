@@ -8,13 +8,14 @@ import * as einrichten from "./views/einrichten.js";
 import * as cockpit from "./views/cockpit.js";
 import * as policen from "./views/policen.js";
 import * as einstellungen from "./views/einstellungen.js";
+import * as eingang from "./views/eingang.js";
 
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
   ["policen", "Policen", policen],
-  ["eingang", "Eingang", null, 1],
+  ["eingang", "Eingang", eingang],
   ["matrix", "Deckungsmatrix", null, 2],
   ["luecken", "Lücken", null, 2],
   ["fragen", "Fragen", null, 3],
@@ -60,7 +61,8 @@ export async function datenNeuLaden() {
   await kopiereStandard(h, app.standard, APP_VERSION);
   app.katalog = merge(app.standard, await ladeEigene(h));
   const p = await ladePolicen(h);
-  app.policen = p.policen; app.policenFehler = p.fehler;
+  const a = await ladePolicen(h, "archiv");
+  app.policen = [...p.policen, ...a.policen]; app.policenFehler = [...p.fehler, ...a.fehler];
   app.eingang = await eingangDateien(h);
   app.profil = await readJson(h, "_system/profil.json", null);
   app.einstellungen = await readJson(h, "_system/einstellungen.json", null);
@@ -98,7 +100,7 @@ async function start() {
   window.addEventListener("hashchange", route);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
   // Bei Rückkehr ins Fenster neu laden (Eingang prüfen, M2: Polling beim Fokus)
-  window.addEventListener("focus", async () => { if (app.status === "bereit") { await datenNeuLaden().catch(console.error); route(); } });
+  window.addEventListener("focus", async () => { if (app.status === "bereit" && !document.querySelector("dialog[open]")) { eingang.zuruecksetzen(); await datenNeuLaden().catch(console.error); route(); } });
   try { await laden(); } catch (e) { console.error(e); app.status = "kein-ordner"; app.startFehler = e.message; }
   route();
 }

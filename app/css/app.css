@@ -17,7 +17,7 @@ h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;fo
 h1{font-size:clamp(28px,4vw,40px)}
 h2{font-size:20px;margin-top:1.6em}
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
-.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:12px}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600}
 .brand img{width:32px;height:32px}
 .side ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -67,7 +67,7 @@ code{font-family:Consolas,monospace;font-size:.92em;background:var(--panel);padd
 @media(max-width:760px){
   .barrow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 6em}
   .shell{grid-template-columns:1fr}
-  .side{border-right:0;border-bottom:1px solid var(--line)}
+  .side{border-right:0;border-bottom:1px solid var(--line);height:auto;z-index:5}
   .side ul{grid-auto-flow:column;overflow-x:auto}
   .side a{white-space:nowrap;gap:6px}
   .ver{display:none}
@@ -75,3 +75,13 @@ code{font-family:Consolas,monospace;font-size:.92em;background:var(--panel);padd
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 a{color:var(--acc)}
+.dlg{border:1px solid var(--line);border-radius:10px;padding:20px 24px;max-width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+.dlg::backdrop{background:rgb(0 0 0/.35)}
+.dlg h2{margin-top:0}
+.dlg input,.dlg select,.dlg textarea{display:block;width:100%;margin-top:4px}
+textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button.gefahr{background:var(--rot);border-color:var(--rot);color:#fff}
+button.klein{min-height:32px;padding:0 10px;font-size:14px}
+.st-duplikat,.st-kein-pdf{color:var(--muted)}.st-scan{color:var(--orange)}.st-neu{color:var(--ok)}
+td .row{margin:4px 0}

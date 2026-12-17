@@ -20,12 +20,18 @@ Arbeitet auf demselben Datenordner wie die Browser-App «Versicherungs-Cockpit»
 ## 2. Abläufe
 
 ### A Neue Unterlagen einlesen
-1. Alle PDFs in `_eingang/` auflisten, je Datei: Typ (police, avb, nachtrag, praemienrechnung, praemienanpassung, offerte, schadenabrechnung, korrespondenz, sonstiges), Versicherer, Policen-Nr., Sparte(n), gültig ab
-2. Zuordnung: bestehende Police (gleiche Policen-Nr.) oder neu; Offerten nach `offerten/`
-3. Felder gemäss Sparten-Definition und Deckungen pro Risiko extrahieren – jede Deckung mit `quelle {dokument, seite, ziffer, zitat ≤ 15 Wörter}`
-4. Vorschlag als Tabelle zeigen; **erst nach meiner Bestätigung** schreiben. Neue Werte mit `bestaetigt: false`, ausser ich bestätige ausdrücklich
-5. Datei nach `policen/<id>/dokumente/<typ>_<gueltigAb>_<name>.pdf` verschieben, Text nach `texte/` schreiben
-6. Bei neuer AVB-Version oder Prämienanpassung zusätzlich Ablauf F
+Meist kommt ein Auftrag aus der App (Ansicht «Eingang» → «Auftrag kopieren») mit Dateiliste und Pfaden.
+1. Dateien in `_eingang/` lesen. **Text-PDFs:** den von der App geschwärzten Text unter `_system/eingang/<datei>.txt` verwenden (Seitenmarken `=== Seite N ===`); das PDF nur öffnen, wenn der Text fehlt. **Scans:** PDF direkt lesen, alle Werte `sicherheit: "unsicher"`. Duplikate laut `_system/index.json` (`status: "duplikat"`) überspringen.
+2. Je Datei: Typ (police, avb, nachtrag, praemienrechnung, praemienanpassung, offerte, schadenabrechnung, korrespondenz, sonstiges), Versicherer, Policen-Nr., Sparte(n), gültig ab
+3. Zuordnung: bestehende Police (gleiche Policen-Nr.) oder neu; Offerten nach `offerten/`
+4. Felder gemäss Sparten-Definition und Deckungen pro Risiko extrahieren – jede Deckung mit `quelle {dokument, seite, ziffer, zitat ≤ 15 Wörter}`; ohne Fundstelle `sicherheit: "unsicher"`
+5. Vorschlag als Tabelle zeigen; **erst nach meiner Bestätigung** schreiben:
+   - `policen/<id>/police.json` gemäss Schema, `schemaVersion: 1`, Deckungen `bestaetigt: false`, `geaendertVon: "skill"`, in `dokumente[]` den `sha256` aus `_system/index.json`
+   - Bestehende Deckungen mit `bestaetigt: true` **nie überschreiben** – Abweichungen nur melden
+   - PDF nach `policen/<id>/dokumente/<typ>_<gueltigAb>_<name>.pdf` verschieben, Text von `_system/eingang/<datei>.txt` nach `policen/<id>/texte/<neuer name>.txt`
+   - je Änderung eine Zeile in `_system/log.jsonl`: `{"zeit","wer":"skill","aktion","ziel","details"}`
+6. Bestätigen macht Gregi in der App (Ansicht «Policen»)
+7. Bei neuer AVB-Version oder Prämienanpassung zusätzlich Ablauf F
 
 ### B Frage beantworten («Wer zahlt, wenn …?»)
 Antwortformat:

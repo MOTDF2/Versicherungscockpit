@@ -90,6 +90,25 @@ export function createFsaHost(root) {
       if (await host.exists(nach)) throw new Error("EEXIST: " + nach);
       await host.writeBytes(nach, await host.readBytes(von));
     },
+    /** Ordner verschieben: rekursiv kopieren, Kopie prüfen, erst dann Quelle entfernen (kein Datenverlust). */
+    async moveDir(von, nach) {
+      if (await host.exists(nach)) throw new Error("EEXIST: " + nach);
+      let n = 0;
+      async function kopiere(q, z) {
+        await host.mkdirp(z);
+        for (const e of await host.readdir(q)) {
+          if (e.isDirectory) await kopiere(`${q}/${e.name}`, `${z}/${e.name}`);
+          else { await host.writeBytes(`${z}/${e.name}`, await host.readBytes(`${q}/${e.name}`)); n++; }
+        }
+      }
+      await kopiere(von, nach);
+      let m = 0;
+      async function zaehle(d) { for (const e of await host.readdir(d)) e.isDirectory ? await zaehle(`${d}/${e.name}`) : m++; }
+      await zaehle(nach);
+      if (m !== n) throw new Error(`EIO: Kopie unvollständig (${m}/${n}), Quelle bleibt erhalten`);
+      const q = segs(von); const name = q.pop();
+      await w(() => dir(q).then((d) => d.removeEntry(name, { recursive: true })), von);
+    },
     /** Datei als Blob-URL öffnen (z. B. PDF in neuem Tab). */
     async blobUrl(p, type = "application/pdf") {
       const bytes = await host.readBytes(p);

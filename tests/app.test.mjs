@@ -8,6 +8,10 @@ import { einrichten, istEingerichtet, ladePolicen, STRUKTUR } from "../app/js/da
 import { writeJson, readJson, inPapierkorb } from "../app/js/data/store.js";
 import { ladeStandard, kopiereStandard, ladeEigene, merge } from "../app/js/data/katalog.js";
 import { kennzahlen } from "../app/js/data/kennzahlen.js";
+import { pruefeEingang, auftragEinlesen } from "../app/js/data/eingang.js";
+import { pruefePolice } from "../app/js/data/schema.js";
+import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../app/js/data/police.js";
+import { sha256 } from "../app/js/util/hash.js";
 
 const APP = new URL("../app/", import.meta.url);
 const laden = async (p) => JSON.parse(await readFile(new URL(p, APP), "utf8"));
@@ -96,6 +100,84 @@ await test("M3 Abnahme: Kennzahlen stimmen mit police.json", async () => {
   assert.equal(kennzahlen(policen, "2027-06-01").naechste.length, 0);
   assert.equal(k.offen.length, 2);            // grobfahrlässigkeit unbestätigt + elektronik unsicher
   assert.equal(kennzahlen(policen, "2026-06-01").diesesJahr - kennzahlen(policen, "2026-06-01").vorjahr, 612.4 - 605);
+});
+
+const marken = (t) => t.map((x, i) => `=== Seite ${i + 1} ===\n${x}`).join("\n\n");
+const fakeExtrahiere = async (bytes) => {
+  const s = new TextDecoder().decode(bytes);
+  if (s.startsWith("SCAN")) return { seiten: 2, texte: ["", " "], scan: true };
+  return { seiten: 1, texte: [s], scan: false };
+};
+
+await test("M2 Eingang: neu, Scan, Duplikat, kein PDF, Schwärzung, Index", async () => {
+  const bytes = (s) => new TextEncoder().encode(s);
+  const h = createMockHost({
+    "_eingang/Police Hausrat.pdf": bytes("Police 99.111.222 AHV 756.1234.5678.97 Hausrat"),
+    "_eingang/Z-Kopie.pdf": bytes("Police 99.111.222 AHV 756.1234.5678.97 Hausrat"),
+    "_eingang/Scan.pdf": bytes("SCAN"),
+    "_eingang/notiz.txt": "hallo",
+    "_eingang/Alt.pdf": bytes("alt"),
+  });
+  await einrichten(h);
+  const bekannt = { id: "x", _ordner: "policen/x", dokumente: [{ datei: "alt.pdf", typ: "police", sha256: await sha256(bytes("alt")) }] };
+  const r = await pruefeEingang(h, { policen: [bekannt], extrahiere: fakeExtrahiere, mitSeitenmarken: marken });
+  const st = Object.fromEntries(r.map((e) => [e.datei, e.status]));
+  assert.deepEqual(st, { "Alt.pdf": "duplikat", "Z-Kopie.pdf": "duplikat", "notiz.txt": "kein-pdf", "Police Hausrat.pdf": "neu", "Scan.pdf": "scan" });
+  assert.equal(r.find((e) => e.datei === "Alt.pdf").duplikatVon, "policen/x/dokumente/alt.pdf");
+  const txt = await h.readText("_system/eingang/Police Hausrat.pdf.txt");
+  assert.ok(txt.startsWith("=== Seite 1 ===") && txt.includes("[AHV-NR]") && !txt.includes("756.1234"));
+  assert.ok((await readJson(h, "_system/index.json")).eingang["Scan.pdf"].scan);
+  // zweiter Lauf: unveränderte Dateien werden nicht neu gelesen
+  let aufrufe = 0;
+  await pruefeEingang(h, { policen: [bekannt], extrahiere: async (b) => { aufrufe++; return fakeExtrahiere(b); }, mitSeitenmarken: marken });
+  assert.equal(aufrufe, 0);
+  const a = auftragEinlesen(r, { datenordner: "Versicherungen" });
+  assert.ok(a.includes("_eingang/Police Hausrat.pdf") && a.includes("_eingang/Scan.pdf") && !a.includes("Z-Kopie.pdf") && !a.includes("notiz.txt"));
+  assert.equal(auftragEinlesen(r.filter((e) => e.status === "duplikat")), "");
+});
+
+await test("Schema police.json", async () => {
+  const p = await laden("beispiele/police.beispiel.json");
+  assert.deepEqual(pruefePolice(p), []);
+  const kaputt = JSON.parse(JSON.stringify(p)); kaputt.status = "weg"; kaputt.bausteine[0].deckungen[0].status = "vielleicht"; kaputt.bausteine[0].deckungen[0].quelle = null;
+  const f = pruefePolice(kaputt);
+  assert.equal(f.length, 3);
+});
+
+await test("M4 Abnahme: Änderung an Deckung mit geaendertVon hand protokolliert", async () => {
+  const p = await laden("beispiele/police.beispiel.json");
+  const h = createMockHost(); await einrichten(h);
+  await writeJson(h, `policen/${p.id}/police.json`, p);
+  let [pol] = (await ladePolicen(h)).policen;
+  assert.throws(() => aendereDeckung(pol, 0, 0, { summe: 1 }), /Bestätigte/);   // Regel 2
+  const r = aendereDeckung(pol, 0, 0, { summe: 90000 }, { bestaetigteUeberschreiben: true });
+  pol = await speicherePolice(h, r.police, { aktion: "deckung.geaendert", details: r.details });
+  const gespeichert = await readJson(h, `policen/${p.id}/police.json`);
+  assert.equal(gespeichert.bausteine[0].deckungen[0].summe, 90000);
+  assert.equal(gespeichert.bausteine[0].deckungen[0].geaendertVon, "hand");
+  assert.equal(gespeichert.geaendertVon, "hand");
+  assert.ok(!("_ordner" in gespeichert));
+  const logZeile = (await h.readText("_system/log.jsonl")).trim().split("\n").map(JSON.parse).at(-1);
+  assert.equal(logZeile.wer, "hand"); assert.match(logZeile.details, /summe: 80000 → 90000/);
+  // Bestätigen und allgemeine Felder
+  const b = bestaetigeDeckung(pol, 0, 3);
+  assert.equal(b.police.bausteine[0].deckungen[3].bestaetigt, true);
+  const g = aenderePolice(pol, { "versicherer.hotline": "+41 00 000 00 09", notizen: "Test" });
+  assert.match(g.details, /hotline/);
+  await assert.rejects(speicherePolice(h, { ...g.police, status: "falsch" }), /ungültig/);
+});
+
+await test("M4 Archivieren verschiebt Ordner, nichts geht verloren", async () => {
+  const p = await laden("beispiele/police.beispiel.json");
+  const h = createMockHost(); await einrichten(h);
+  await writeJson(h, `policen/${p.id}/police.json`, p);
+  await h.writeText(`policen/${p.id}/dokumente/police.pdf`, "PDF");
+  const [pol] = (await ladePolicen(h)).policen;
+  const ziel = await archiviere(h, pol, "gekuendigt");
+  assert.equal(ziel, `archiv/${p.id}`);
+  assert.ok(!(await h.exists(`policen/${p.id}/police.json`)));
+  assert.equal(await h.readText(`archiv/${p.id}/dokumente/police.pdf`), "PDF");
+  assert.equal((await readJson(h, `archiv/${p.id}/police.json`)).status, "gekuendigt");
 });
 
 console.log(`\n${n} Tests bestanden`);

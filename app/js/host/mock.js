@@ -28,9 +28,15 @@ export function createMockHost(initial = {}) {
       }
       return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
     },
-    async stat(p) { p = norm(p); if (!files.has(p)) throw new Error("ENOENT: " + p); return { size: String(files.get(p)).length, mtimeMs: 0 }; },
+    async stat(p) { p = norm(p); if (!files.has(p)) throw new Error("ENOENT: " + p); const v = files.get(p); return { size: typeof v === "string" ? new TextEncoder().encode(v).length : v.byteLength, mtimeMs: 0 }; },
     async move(a, b) { a = norm(a); b = norm(b); if (await host.exists(b)) throw new Error("EEXIST: " + b); addParents(b); files.set(b, files.get(a)); files.delete(a); log.push(["move", a, b]); },
     async copy(a, b) { a = norm(a); b = norm(b); if (await host.exists(b)) throw new Error("EEXIST: " + b); addParents(b); files.set(b, files.get(a)); },
+    async moveDir(a, b) {
+      a = norm(a); b = norm(b); if (await host.exists(b)) throw new Error("EEXIST: " + b);
+      for (const k of [...files.keys()]) if (k.startsWith(a + "/")) { const z = b + k.slice(a.length); addParents(z); files.set(z, files.get(k)); files.delete(k); }
+      for (const d of [...dirs]) if (d === a || d.startsWith(a + "/")) { dirs.delete(d); dirs.add(b + d.slice(a.length)); }
+      addParents(b + "/x"); log.push(["moveDir", a, b]);
+    },
     async blobUrl() { return "blob:mock"; },
   };
   return host;
