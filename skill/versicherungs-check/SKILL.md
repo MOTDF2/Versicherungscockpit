@@ -1,6 +1,6 @@
 ---
 name: versicherungs-check
-description: Prüft und pflegt meine Versicherungen im Datenordner «Versicherungen» (Policen, AVB, Offerten, Schadenfälle, Schweiz). Verwenden bei Fragen zu eigenen Policen, Deckung, Selbstbehalt, Doppeldeckung, Lücken, Kündigung, Offertvergleich, neuen Versicherungsunterlagen oder einem Schadenfall – auch wenn der Ordner nicht erwähnt wird.
+description: Prüft und pflegt meine Versicherungen im Datenordner «Versicherungscockpit» (Policen, AVB, Offerten, Schadenfälle, Fristen, Schweiz). Verwenden bei Fragen zu eigenen Policen, Deckung, Selbstbehalt, Doppeldeckung, Lücken, Kündigung, Offertvergleich, neuen Versicherungsunterlagen, Aufträgen aus der App Versicherungs-Cockpit oder einem Schadenfall – auch wenn der Ordner nicht erwähnt wird.
 ---
 
 # Versicherungs-Check
@@ -9,7 +9,7 @@ Arbeitet auf demselben Datenordner wie die Browser-App «Versicherungs-Cockpit»
 
 ## 1. Start
 
-1. Datenordner finden: Standard `~/Documents/Versicherungen` (Windows: `C:\Users\<Name>\Documents\Versicherungen`). Wenn nicht gefunden: nachfragen, nicht raten.
+1. Datenordner finden: der im Chat freigegebene Ordner «Versicherungscockpit» (erkennbar an `_system/`, `policen/`, `_eingang/`); der Name steht auch in jedem Auftrag aus der App («Datenordner «…»»). Wenn nicht gefunden: nachfragen, nicht raten.
 2. Lesen:
    - `_system/katalog/standard/` und `_system/katalog/eigene/` (Sparten, `risiken.json`, `regeln.json`; eigene überschreiben Standard per `id`)
    - `_system/profil.json`
