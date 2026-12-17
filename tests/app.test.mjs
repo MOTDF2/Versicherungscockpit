@@ -249,4 +249,24 @@ await test("Quittierung bleibt bei gleichen Daten, verfällt bei geänderten", (
   assert.equal(b3.find((x) => x.regel === "R-HAUSRAT-UNTERVERSICHERUNG").quittiert, null);
 });
 
+await test("Fingerabdrücke eindeutig, auch bei gleicher bedingter Deckung in zwei Bausteinen", () => {
+  const d = { risiko: "diebstahl_einfach_auswaerts", status: "bedingt", bedingungen: "x", sicherheit: "sicher", quelle: { dokument: "k.pdf", seite: 2 }, bestaetigt: true };
+  const p = { schemaVersion: 1, id: "2025-doppel-test-0003", status: "aktiv", bausteine: [
+    { sparte: "karten_mitgliedschaften", praemie: 0, details: {}, deckungen: [d] },
+    { sparte: "karten_mitgliedschaften", praemie: 0, details: {}, deckungen: [d] }] };
+  const b = mitQuittierungen(auswerten(katalogStd, kontext({ policen: [beispielPolice, p], profil: beispielProfil, katalog: katalogStd })), null);
+  const fps = b.map((x) => x.fingerabdruck);
+  assert.ok(fps.every((f) => typeof f === "string" && f));
+  assert.equal(new Set(fps).size, fps.length);
+});
+
+await test("Quittierung überlebt Datumswechsel", () => {
+  const k1 = kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-17" });
+  const b1 = mitQuittierungen(auswerten(katalogStd, k1), null);
+  b1.forEach((x) => (x.quittiert = { am: "2026-12-17", begruendung: "bewusst so" }));
+  const k2 = kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-18" });
+  const b2 = mitQuittierungen(auswerten(katalogStd, k2), { befunde: b1 });
+  assert.ok(b2.every((x) => x.quittiert));
+});
+
 console.log(`\n${n} Tests bestanden`);

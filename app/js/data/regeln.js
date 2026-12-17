@@ -55,10 +55,11 @@ export function auswerten(katalog, ktx) {
   // 1. Prüfregeln aus regeln.json
   for (const r of katalog.regeln.pruefung) {
     let treffer;
-    try { treffer = apply(r.wenn, ktx); } catch (e) { befunde.push({ regel: r.id, stufe: "gelb", titel: `Regel ${r.id} nicht auswertbar`, text: e.message, bezug: {}, quelle: null }); continue; }
+    try { treffer = apply(r.wenn, ktx); } catch (e) { befunde.push({ regel: r.id, stufe: "gelb", titel: `Regel ${r.id} nicht auswertbar`, text: e.message, bezug: {}, quelle: null, _fp: fingerabdruck(r.id, { fehler: true }, e.message) }); continue; }
     if (!treffer || (Array.isArray(treffer) && !treffer.length)) continue;
     const pfade = varPfade(r.wenn);
-    const werte = Object.fromEntries(pfade.map((p) => [p, getVar(ktx, p)]));
+    // «heute» gehört nicht in den Fingerabdruck, sonst ginge jede Quittierung am nächsten Tag verloren.
+    const werte = Object.fromEntries(pfade.filter((p) => p !== "heute" && !p.startsWith("heute.")).map((p) => [p, getVar(ktx, p)]));
     const spartePfad = pfade.find((p) => p.startsWith("sparte."));
     const bezug = {};
     if (spartePfad) { const id = getVar(ktx, spartePfad.split(".").slice(0, 2).join(".") + ".policeId"); if (id) bezug.policeId = id; }
@@ -98,6 +99,13 @@ export function auswerten(katalog, ktx) {
     befunde.push({ regel: "G-UNSICHER", stufe: generisch["G-UNSICHER"].stufe, titel: `${liste.length} Deckung(en) unbestätigt oder ohne Fundstelle`, text: generisch["G-UNSICHER"].text, bezug: { policeId }, quelle: null, _fp: fingerabdruck("G-UNSICHER", { policeId }, liste) });
   }
 
+  // Fingerabdrücke eindeutig machen (z. B. gleiche bedingte Deckung in zwei Bausteinen derselben Police).
+  const gesehen = new Map();
+  for (const b of befunde) {
+    const n = gesehen.get(b._fp) ?? 0;
+    gesehen.set(b._fp, n + 1);
+    if (n) b._fp = `${b._fp}#${n + 1}`;
+  }
   return befunde.sort((a, b) => STUFEN.indexOf(a.stufe) - STUFEN.indexOf(b.stufe));
 }
 

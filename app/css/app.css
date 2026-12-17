@@ -132,3 +132,6 @@ label.check input{width:20px;height:20px}
 .personen td{padding:4px 6px}
 .checkliste li{margin:10px 0}
 .dlg p{white-space:pre-line}
+
+#meldung{position:sticky;top:0;z-index:5}
+#meldung:empty{display:none}

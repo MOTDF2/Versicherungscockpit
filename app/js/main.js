@@ -13,7 +13,7 @@ import * as policen from "./views/policen.js";
 import * as einstellungen from "./views/einstellungen.js";
 import * as eingang from "./views/eingang.js";
 
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.3.1";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],

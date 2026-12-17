@@ -9,14 +9,26 @@ export const STUFE_TEXT = { rot: "Lücke/Pflicht", orange: "Doppelt/Sparpotenzia
 export function zurPolice(id) { sessionStorage.setItem("vc-police", id); location.hash = "#policen"; window.dispatchEvent(new HashChangeEvent("hashchange")); }
 export function zumRisiko(id) { sessionStorage.setItem("vc-risiko", id); location.hash = "#matrix"; window.dispatchEvent(new HashChangeEvent("hashchange")); }
 
-async function setzeQuittierung(fp, wert) {
-  const datei = await readJson(app.host, "_system/befunde.json");
-  const b = datei.befunde.find((x) => x.fingerabdruck === fp);
-  if (!b) throw new Error("Befund nicht mehr vorhanden – Daten haben sich geändert.");
-  b.quittiert = wert;
-  await writeJson(app.host, "_system/befunde.json", datei, { wer: "hand", aktion: wert ? "befund.quittiert" : "befund.geoeffnet", details: `${b.regel}${wert ? ": " + wert.begruendung : ""}` });
+const STANDARD_BEGRUENDUNG = "bewusst so";
+
+/** Quittierung für einen oder mehrere Befunde setzen. Basis sind die aktuell berechneten Befunde, nicht ein evtl. veralteter Dateistand. */
+async function setzeQuittierung(fps, wert) {
+  fps = [].concat(fps);
+  await befundeAktualisieren();
+  const datei = await readJson(app.host, "_system/befunde.json", null) ?? { schemaVersion: 1, befunde: app.befunde };
+  const treffer = datei.befunde.filter((x) => fps.includes(x.fingerabdruck));
+  if (!treffer.length) throw new Error("Befund nicht mehr vorhanden – die Daten haben sich geändert. Seite neu laden.");
+  for (const b of treffer) b.quittiert = wert;
+  await writeJson(app.host, "_system/befunde.json", datei, { wer: "hand", aktion: wert ? "befund.quittiert" : "befund.geoeffnet", details: `${treffer.map((b) => b.regel).join(", ")}${wert ? ": " + wert.begruendung : ""}` });
   await befundeAktualisieren();
   await route();
+  if (wert) meldung(`${treffer.length} Befund(e) quittiert.`, "ok");
+}
+
+async function frageBegruendung(titel, text) {
+  const w = await dialog({ titel, text, ok: "Quittieren", felder: [{ key: "begruendung", label: `Begründung (leer = «${STANDARD_BEGRUENDUNG}»)`, typ: "textarea" }] });
+  if (!w) return null;
+  return { am: heuteIso(), begruendung: (w.begruendung ?? "").trim() || STANDARD_BEGRUENDUNG };
 }
 
 export function befundEintrag(b) {
@@ -40,16 +52,18 @@ export function befundEintrag(b) {
       el("div", { className: "row" }, b.quittiert
         ? button("wieder öffnen", () => setzeQuittierung(b.fingerabdruck, null), { sec: true, klein: true })
         : button("quittieren («bewusst so»)", async () => {
-          const w = await dialog({ titel: "Befund quittieren", text: b.titel, ok: "Quittieren", felder: [{ key: "begruendung", label: "Begründung", typ: "textarea" }] });
-          if (!w) return;
-          if (!w.begruendung) return meldung("Bitte eine Begründung angeben.", "rot");
-          await setzeQuittierung(b.fingerabdruck, { am: heuteIso(), begruendung: w.begruendung });
+          const wert = await frageBegruendung("Befund quittieren", b.titel);
+          if (wert) await setzeQuittierung(b.fingerabdruck, wert);
         }, { sec: true, klein: true }))));
 }
 
 export function befundListe(befunde, { leer = "Keine Befunde." } = {}) {
   const offen = befunde.filter((b) => !b.quittiert), quittiert = befunde.filter((b) => b.quittiert);
-  return el("div", {},
+  const alle = offen.length > 1 ? el("div", { className: "row" }, button(`Alle ${offen.length} offenen quittieren`, async () => {
+    const wert = await frageBegruendung(`${offen.length} Befunde quittieren`, "Alle offenen Befunde werden als «bewusst so» markiert. Einzeln wieder öffnen ist jederzeit möglich.");
+    if (wert) await setzeQuittierung(offen.map((b) => b.fingerabdruck), wert);
+  }, { sec: true, klein: true })) : null;
+  return el("div", {}, alle,
     offen.length ? el("ul", { className: "befunde" }, ...offen.map(befundEintrag)) : el("p", { className: "muted" }, leer),
     quittiert.length ? el("details", {}, el("summary", {}, `${quittiert.length} quittiert`), el("ul", { className: "befunde" }, ...quittiert.map(befundEintrag))) : null);
 }

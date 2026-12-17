@@ -29,6 +29,7 @@ export function meldung(text, stufe = "info") {
   const box = document.getElementById("meldung");
   if (!box) return;
   box.replaceChildren(el("div", { className: "box box-" + stufe, role: stufe === "rot" ? "alert" : "status" }, text));
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 /** Balken als HTML-Zeilen; Breite per CSSOM (CSP-konform). */
