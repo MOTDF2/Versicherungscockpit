@@ -18,3 +18,8 @@ Stand: 17.12.2026
 
 ## Nicht mehr verwendet
 - Claude-Artefakt mit `desktop`/`sample` (erste Fassung von Etappe 0) – ersetzt durch diese Variante
+
+## Ergebnis Test am PC (17.12.2026, Chrome 159, installierte App)
+- Alle 8 Punkte «geht»: Ordnerzugriff, Datenordner, Schreiben/Lesen/Log, Freigabe nach Neustart, Installation, offline, Exportordner, Benachrichtigung
+- Einschränkung des Tests: «Freigabe bleibt» prüft nur, ob die Freigabe ohne Rückfrage vorhanden ist; im Alltag beobachten
+- **Entscheid:** weiter mit Variante 1
