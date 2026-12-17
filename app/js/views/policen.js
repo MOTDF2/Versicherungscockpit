@@ -6,6 +6,35 @@ import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, arch
 import { pruefePolice, DECKUNG_STATUS } from "../data/schema.js";
 import { inPapierkorb } from "../data/store.js";
 import { kuendigung } from "../data/fristen.js";
+import { kuendigungsbrief, briefHinweise, ANLASS } from "../data/brief.js";
+import { herunterladen } from "../util/kopieren.js";
+import { PdfDokument } from "../export/pdf.js";
+import { log } from "../data/store.js";
+
+async function briefErstellen(app, p) {
+  const k = kuendigung(p, app.katalog);
+  const w = await dialog({ titel: "Kündigungsbrief", text: "Vorlage mit Platzhaltern für Absender und Adresse. Termin bei ausserordentlicher Kündigung laut AVB eintragen.", ok: "Erstellen", felder: [
+    { key: "anlass", label: "Anlass", typ: "auswahl", wert: "ordentlich", optionen: Object.entries(ANLASS) },
+    { key: "termin", label: "Kündigen auf", typ: "datum", wert: k?.termin ?? null }] });
+  if (!w) return;
+  const text = kuendigungsbrief({ police: p, termin: w.termin, anlass: w.anlass, spartenNamen: (p.bausteine ?? []).map((b) => spartenName(b.sparte)) });
+  const hinweise = briefHinweise({ police: p, k, anlass: w.anlass, istKrankenkasse: (p.bausteine ?? []).some((b) => /^kk_/.test(b.sparte)) });
+  const ta = el("textarea", { rows: 18, value: text, className: "vorschau" });
+  const d = el("dialog", { className: "dlg breit" });
+  const zu = () => { d.close(); d.remove(); };
+  d.append(el("h2", {}, "Kündigungsbrief (Vorlage)"), el("ul", { className: "list" }, ...hinweise.map((h) => el("li", {}, h))), ta,
+    el("p", { className: "muted" }, "Platzhalter in [eckigen Klammern] ersetzen. Der Text kann hier angepasst werden. Für einen individuellen Entwurf: im Claude-Chat «Kündigungsbrief für Police …» verlangen."),
+    el("div", { className: "row" },
+      el("button", { type: "button", onclick: async () => { await navigator.clipboard.writeText(ta.value); zu(); meldung("Brief kopiert.", "ok"); } }, "Kopieren"),
+      el("button", { type: "button", className: "sec", onclick: async () => {
+        const pdf = new PdfDokument({ rand: 70, titel: "Kündigung" }); pdf.abstand(40);
+        for (const z of ta.value.split("\n")) z.trim() ? pdf.absatz(z, { groesse: 11, abstand: 0 }) : pdf.abstand(13.75);
+        herunterladen(pdf.bytes(), `Kuendigung-${p.id}.pdf`, "application/pdf"); zu();
+      } }, "Als PDF herunterladen"),
+      el("button", { type: "button", className: "sec", onclick: zu }, "Schliessen")));
+  document.body.append(d); d.showModal();
+  await log(app.host, "hand", "kuendigungsbrief", p._ordner, `${w.anlass}${w.termin ? " auf " + w.termin : ""}`);
+}
 
 async function sichern(app, ergebnis, aktion) {
   await speicherePolice(app.host, ergebnis.police, { wer: "hand", aktion, details: ergebnis.details });
@@ -56,6 +85,7 @@ function detail(app, p) {
     schemaFehler.length ? el("div", { className: "box box-rot" }, "police.json weicht vom Schema ab: " + schemaFehler.join("; ")) : null,
     archiviert ? el("div", { className: "box" }, "Archiviert – nur Ansicht.") : el("div", { className: "row" },
       button("Police bearbeiten", () => policeBearbeiten(app, p)),
+      button("Kündigungsbrief", () => briefErstellen(app, p), { sec: true }),
       offen.length ? button(`${offen.length} Deckung(en) mit Fundstelle bestätigen`, async () => {
         if (!(await dialog({ titel: "Deckungen bestätigen?", text: `${offen.length} Deckung(en) mit Fundstelle werden als bestätigt markiert. Vorher die Werte unten prüfen.`, ok: "Bestätigen" }))) return;
         let r = { police: p, details: "" };

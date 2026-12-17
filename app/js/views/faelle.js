@@ -5,6 +5,7 @@ import { spartenName, route } from "../main.js";
 import { ladeFaelle, neuerFall, speichereFall, mitVerlauf, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall,
   FALL_STATUS, STATUS_TEXT, REDLICHKEIT, FACHPERSON_AB_CHF } from "../data/fall.js";
 import { zurPolice } from "./befund.js";
+import { kopiereMitVorschau } from "../util/kopieren.js";
 
 const filter = { art: "" };
 const betrag = (n) => (n == null ? "–" : chf(n));
@@ -63,7 +64,7 @@ function detail(app, f) {
     ].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v || "–")])),
     el("div", { className: "row" },
       button("Auftrag für Claude kopieren", async (b) => {
-        await navigator.clipboard.writeText(auftragFall(f, { datenordner: app.host.name, schwaerzung: app.einstellungen?.schwaerzung }));
+        if (!(await kopiereMitVorschau(auftragFall(f, { datenordner: app.host.name, schwaerzung: app.einstellungen?.schwaerzung }), { schwaerzung: app.einstellungen?.schwaerzung }))) return;
         b.textContent = "Kopiert"; meldung("Auftrag kopiert. Im Claude-Chat mit Zugriff auf den Datenordner einfügen; danach hier «neu laden».", "ok");
       }),
       button("neu laden", () => route(), { sec: true }),

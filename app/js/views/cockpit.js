@@ -11,6 +11,7 @@ export async function render(app) {
   const diff = k.vorjahr && k.diesesJahr ? k.diesesJahr - k.vorjahr : null;
 
   const out = [
+    [10, 11].includes(new Date().getMonth() + 1) ? el("div", { className: "box" }, "Oktober/November: Zeit für den ", el("a", { href: "#jahrescheck" }, "Jahrescheck"), " (Grundversicherung: Kündigung eintreffend bis letzter Arbeitstag im November).") : null,
     !app.profil?.haushalt?.personen?.length ? el("div", { className: "box" }, "Profil noch leer – für die Lückenanalyse ", el("a", { href: "#luecken" }, "Profil ausfüllen"), ".") : null,
     el("h1", {}, k.aktiv ? `${k.aktiv} aktive ${k.aktiv === 1 ? "Police" : "Policen"}, ${chf(k.total, { dezimal: false })} pro Jahr` : "Noch keine Policen erfasst"),
     el("div", { className: "kpis" },

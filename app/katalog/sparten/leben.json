@@ -5,6 +5,7 @@
   "gruppe": "Einkommen und Vorsorge",
   "gesetz": "VVG",
   "art": "summe",
+  "steuerKategorie": "lebensversicherung",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

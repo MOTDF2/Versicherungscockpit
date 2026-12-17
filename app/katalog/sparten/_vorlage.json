@@ -4,6 +4,7 @@
     "Kopieren nach Datenordner/_system/katalog/eigene/sparten/<id>.json und ausfüllen.",
     "id: nur a-z, 0-9 und _ ; darf keine bestehende Standard-Sparte überschreiben, ausser gewollt.",
     "art: schaden | summe | gemischt (steuert die Doppeldeckungs-Logik).",
+    "steuerKategorie: krankenversicherung | lebensversicherung | saeule_3a | ueber_lohn | uebrige (nur Gruppierung im Jahresauszug, keine Aussage zur Abzugsfähigkeit).",
     "risiken: ids aus risiken.json; neue Risiken in eigene/risiken.json ergänzen.",
     "kuendigungsregel: id aus regeln.json (kvg_grund, vvg_standard, leben, vertraglich) oder Liste [{wenn, regel}].",
     "felder[].typ: text | zahl | chf | datum | bool | auswahl (mit optionen) | liste.",
@@ -14,6 +15,7 @@
   "gruppe": "Reise",
   "gesetz": "VVG",
   "art": "schaden",
+  "steuerKategorie": "uebrige",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

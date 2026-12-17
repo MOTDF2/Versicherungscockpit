@@ -5,6 +5,7 @@
   "gruppe": "Reise",
   "gesetz": "VVG",
   "art": "gemischt",
+  "steuerKategorie": "uebrige",
   "versteckt": true,
   "erkennung": {
     "stichworte": [

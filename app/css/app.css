@@ -163,3 +163,18 @@ pre.entwurf{white-space:pre-wrap;background:var(--panel);padding:.6rem .8rem;bor
 .fristen tr.frist-vorbei{opacity:.6}
 .diff ins{background:light-dark(#e3f4e8,#12301d);text-decoration:none}
 .diff del{background:light-dark(#fde2e2,#3a1414)}
+
+/* Etappe 6 */
+.dlg.breit{width:min(760px,94vw)}
+textarea.vorschau{width:100%;font-family:Consolas,monospace;font-size:13px}
+.verlauf-police h3{font-size:16px;margin:14px 0 4px}
+.teurer{color:var(--rot);font-weight:600;font-size:14px}
+.guenstiger{color:var(--ok);font-weight:600;font-size:14px}
+td.zahl{text-align:right;white-space:nowrap}
+tr.summe td{border-top:1px solid var(--line);font-weight:600}
+.jahrescheck{list-style:none;padding:0}
+.jahrescheck li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.jahrescheck li p{margin:2px 0}
+.jc-symbol{flex:0 0 26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:var(--muted)}
+.jc-ok .jc-symbol{background:var(--ok)}
+.jc-todo .jc-symbol{background:var(--rot)}

@@ -4,6 +4,7 @@ import { chf, datum } from "../util/format.js";
 import { spartenName, route } from "../main.js";
 import { vergleichsPolice, vergleiche } from "../data/offerten.js";
 import { zurPolice } from "./befund.js";
+import { kopiereMitVorschau } from "../util/kopieren.js";
 
 const BEW_TEXT = { besser: "besser", gleich: "gleich", schlechter: "schlechter", anders: "anders", unklar: "unklar" };
 const fundstelle = (q) => (q ? [q.dokument, q.seite && "S. " + q.seite, q.ziffer && "Ziff. " + q.ziffer].filter(Boolean).join(", ") : "");
@@ -39,7 +40,7 @@ function detail(app, o) {
     el("h2", {}, "Fazit"),
     v.fazit ? el("p", {}, v.fazit) : null,
     el("ul", { className: "list" }, ...v.hinweise.map((h) => el("li", {}, h))),
-    el("div", { className: "row" }, button("Auftrag für Claude kopieren (Klauseln, Fazit)", async (b) => { await navigator.clipboard.writeText(auftrag(app, o, p)); b.textContent = "Kopiert"; }, { sec: true })),
+    el("div", { className: "row" }, button("Auftrag für Claude kopieren (Klauseln, Fazit)", async (b) => { if (await kopiereMitVorschau(auftrag(app, o, p), { schwaerzung: app.einstellungen?.schwaerzung })) b.textContent = "Kopiert"; }, { sec: true })),
   ];
 }
 

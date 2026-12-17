@@ -23,6 +23,10 @@ import { PdfDokument, umbrechen, kodiere } from "../app/js/export/pdf.js";
 import { notfallblattPdf, notfallInhalt, ohneBetraege } from "../app/js/export/notfallblatt.js";
 import { uebersichtPdf } from "../app/js/export/uebersicht.js";
 import { exportieren, exportInhalte, DATEIEN } from "../app/js/export/export.js";
+import { verlauf, jahresauszug, auszugCsv, jahresPraemie } from "../app/js/data/praemien.js";
+import { jahrescheck, auftragJahrescheck } from "../app/js/data/jahrescheck.js";
+import { kuendigungsbrief, briefHinweise } from "../app/js/data/brief.js";
+import { backup } from "../app/js/data/backup.js";
 import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf } from "../app/js/data/fall.js";
 
 const APP = new URL("../app/", import.meta.url);
@@ -511,6 +515,71 @@ await test("M12: Export schreibt nur die drei Dateien und nur bei Änderung", as
   assert.ok((await daten.readText("_system/log.jsonl")).includes('"aktion":"export"'));
   app.einstellungen = { export: { uebersicht: false, fristenIcs: false } };
   assert.deepEqual(Object.keys(exportInhalte(app)), ["Notfallblatt.pdf"]);
+});
+
+// ---------- Etappe 6 ----------
+await test("M13: Prämienentwicklung und Jahresauszug nach Kategorien", () => {
+  const v = verlauf([npolice, kkPolice], "2026-12-17");
+  const m = v.find((x) => x.policeId === npolice.id);
+  assert.deepEqual(m.punkte.map((p) => p.jahr), [2024, 2025, 2026]);
+  assert.equal(m.veraenderungProzent, 2.4);
+  assert.equal(jahresPraemie(kkPolice), 4950);
+  const a = jahresauszug([npolice, kkPolice], katalogStd, 2026, "2026-12-17");
+  assert.equal(a.summen.krankenversicherung, 4950);
+  assert.equal(a.summen.uebrige, 612.4);
+  assert.equal(a.total, 5562.4);
+  const a25 = jahresauszug([npolice, kkPolice], katalogStd, 2025, "2026-12-17");
+  assert.equal(a25.zeilen.length, 1); assert.equal(a25.zeilen[0].quelle, "Prämienverlauf");
+  const csv = auszugCsv(a);
+  assert.ok(csv.startsWith("\ufeff")); assert.ok(csv.includes(";4950.00;")); assert.ok(csv.includes('"Total";"";"";"";5562.40'));
+});
+
+await test("M13: Jahresauszug teilt gemischte Policen nach Bausteinen auf", () => {
+  const p = { ...structuredClone(kkPolice), id: "mix", praemie: { total: 100, periode: "monatlich" }, bausteine: [{ sparte: "kk_grund", praemie: 900, deckungen: [] }, { sparte: "leben", praemie: 300, deckungen: [] }] };
+  const a = jahresauszug([p], katalogStd, 2026, "2026-12-17");
+  assert.equal(a.summen.krankenversicherung, 900); assert.equal(a.summen.lebensversicherung, 300);
+  assert.ok(a.zeilen.every((z) => z.aufgeteilt));
+});
+
+await test("M13: Jahrescheck-Punkte und Auftrag", () => {
+  const f = fristen({ policen: [npolice, kkPolice], katalog: katalogStd, heute: "2026-11-01" });
+  const pk = jahrescheck({ policen: [npolice, kkPolice], profil: { geaendert: "2025-01-01" }, befunde: [{ stufe: "rot", titel: "x" }], fristen: f, katalog: katalogStd, heute: "2026-11-01" });
+  const id = (x) => pk.find((p) => p.id === x);
+  assert.equal(id("kvg:" + kkPolice.id).status, "todo");
+  assert.match(id("kvg:" + kkPolice.id).text, /30\.11\.2026/);
+  assert.equal(id("vvg3").status, "todo");
+  assert.equal(id("profil").status, "todo");
+  assert.equal(id("befunde").status, "todo");
+  assert.equal(id("praemien").status, "todo");
+  const t = auftragJahrescheck(pk, { datenordner: "D", heute: "2026-11-01" });
+  assert.ok(t.includes("Ablauf H")); assert.ok(t.includes("Grundversicherung"));
+});
+
+await test("M13: Kündigungsbrief mit Termin, Platzhaltern und Hinweisen", () => {
+  const b = kuendigungsbrief({ police: npolice, termin: "2027-12-31", spartenNamen: ["Hausrat"], heute: "2026-12-17" });
+  assert.ok(b.includes("Kündigung Police Nr. 12.345.678 (Hausrat)"));
+  assert.ok(b.includes("fristgerecht auf den 31.12.2027"));
+  assert.ok(b.includes("[Vorname Name]") && b.includes("Einschreiben"));
+  assert.ok(!/Max|Mia/.test(b), "keine Personendaten");
+  const h = briefHinweise({ police: kkPolice, k: { spaetestens: "2027-11-30" }, anlass: "ordentlich", istKrankenkasse: true });
+  assert.ok(h.some((x) => x.includes("30.11.2027"))); assert.ok(h.some((x) => /neue Versicherung/.test(x)));
+});
+
+await test("M14: Backup kopiert alles in Ordner mit Datum, ohne Überschreiben", async () => {
+  const q = createMockHost({ "policen/a/police.json": "{}", "_system/log.jsonl": "x\n", "faelle/f/fall.json": "{}" });
+  const z = createMockHost({});
+  const r = await backup(q, z, { name: "Versicherungscockpit", heute: "2026-12-17" });
+  assert.equal(r.ordner, "Versicherungscockpit-Backup-2026-12-17"); assert.equal(r.dateien, 3);
+  assert.equal(await z.readText("Versicherungscockpit-Backup-2026-12-17/policen/a/police.json"), "{}");
+  const r2 = await backup(q, z, { name: "Versicherungscockpit", heute: "2026-12-17" });
+  assert.equal(r2.ordner, "Versicherungscockpit-Backup-2026-12-17-2");
+});
+
+await test("M14: Notfallblatt-Felder abwählbar", () => {
+  const ohne = notfallInhalt({ policen: [kkPolice], katalog: katalogStd, felder: ["sparte", "versicherer", "hotline"] });
+  assert.equal(ohne.eintraege[0].policeNr, null); assert.equal(ohne.eintraege[0].versichert, "");
+  assert.deepEqual(ohne.eintraege[0].nummern.map((x) => x[0]), ["Hotline"]);
+  assert.equal(ohne.massnahmen.length, 0);
 });
 
 console.log(`\n${n} Tests bestanden`);

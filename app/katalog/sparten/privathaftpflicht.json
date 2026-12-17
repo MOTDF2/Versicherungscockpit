@@ -5,6 +5,7 @@
   "gruppe": "Haftpflicht",
   "gesetz": "VVG",
   "art": "schaden",
+  "steuerKategorie": "uebrige",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

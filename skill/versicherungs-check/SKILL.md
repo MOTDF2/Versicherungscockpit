@@ -90,6 +90,7 @@ Die App vergleicht automatisch, sobald eine Police zwei AVB-Fassungen (`dokument
 3. Als `_system/katalog/eigene/sparten/<id>.json` speichern (nach Bestätigung)
 
 ### H Jahrescheck (empfohlen im Oktober/November)
+Meist kommt der Auftrag aus der App (Ansicht «Jahrescheck» → «Auftrag kopieren») mit den offenen Punkten; diese zuerst abarbeiten.
 - Grundversicherung: neue Prämie, Modell, Franchise, Kündigungsfrist (Eingang bis letzter Arbeitstag im November)
 - Alle Kündigungstermine der nächsten 12 Monate
 - Policen ab Vertragsjahr 3: Kündigungsrecht nach VVG nutzbar → Marktvergleich sinnvoll?

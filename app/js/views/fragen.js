@@ -4,6 +4,7 @@ import { suche, markiere } from "../util/search.js";
 import { ladeIndex } from "../data/texte.js";
 import { auftragFrage } from "../data/fall.js";
 import { route } from "../main.js";
+import { kopiereMitVorschau } from "../util/kopieren.js";
 
 const zustand = { frage: "", treffer: [], gewaehlt: new Set(), cache: null, schluessel: "" };
 
@@ -52,7 +53,7 @@ export async function render(app) {
     if (!f) return meldung("Bitte zuerst eine Frage eingeben.", "rot");
     const gew = zustand.frage === f ? zustand.treffer.filter((_, i) => zustand.gewaehlt.has(i)) : [];
     const text = auftragFrage(f, gew, { datenordner: app.host?.name ?? "Versicherungen", schwaerzung: app.einstellungen?.schwaerzung });
-    await navigator.clipboard.writeText(text);
+    if (!(await kopiereMitVorschau(text, { schwaerzung: app.einstellungen?.schwaerzung }))) return;
     b.textContent = "Kopiert";
     meldung(`Frage mit ${gew.length} Fundstellen-Hinweis(en) kopiert. Im Claude-Chat mit Zugriff auf den Datenordner einfügen.`, "ok");
   });

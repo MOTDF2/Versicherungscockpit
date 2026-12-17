@@ -11,7 +11,7 @@ let letzte = {}; // Inhalt je Datei der letzten Schreibung (nur bei Änderung ne
 export function exportInhalte(app) {
   const e = { notfallblatt: true, uebersicht: true, fristenIcs: true, uebersichtMitBetraegen: true, ...(app.einstellungen?.export ?? {}) };
   const out = {};
-  if (e.notfallblatt) out["Notfallblatt.pdf"] = notfallblattPdf({ policen: app.policen, katalog: app.katalog }).bytes;
+  if (e.notfallblatt) out["Notfallblatt.pdf"] = notfallblattPdf({ policen: app.policen, katalog: app.katalog, felder: app.einstellungen?.notfallblattFelder }).bytes;
   if (e.uebersicht) out["Uebersicht.pdf"] = uebersichtPdf({ policen: app.policen, katalog: app.katalog, befunde: app.befunde, fristen: app.fristen, mitBetraegen: e.uebersichtMitBetraegen }).bytes;
   if (e.fristenIcs) out["Fristen.ics"] = new TextEncoder().encode(ics(app.fristen, { vorlauf: app.einstellungen?.erinnerungen?.vorlaufTage ?? [90, 30, 7], stand: new Date(Date.UTC(2000, 0, 1)) }));
   return out;

@@ -5,6 +5,7 @@
   "gruppe": "Einkommen und Vorsorge",
   "gesetz": "UVG / BVG / VVG",
   "art": "gemischt",
+  "steuerKategorie": "ueber_lohn",
   "versteckt": true,
   "erkennung": {
     "stichworte": [

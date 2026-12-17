@@ -5,6 +5,7 @@
   "gruppe": "Fahrzeug",
   "gesetz": "SVG / VVG",
   "art": "schaden",
+  "steuerKategorie": "uebrige",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

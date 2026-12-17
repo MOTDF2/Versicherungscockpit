@@ -4,6 +4,7 @@ import { pruefeEingang, auftragEinlesen } from "../data/eingang.js";
 import { inPapierkorb } from "../data/store.js";
 import { extrahiere, mitSeitenmarken } from "../pdf/extract.js";
 import { datenNeuLaden, route } from "../main.js";
+import { kopiereMitVorschau } from "../util/kopieren.js";
 
 const STATUS = { neu: "neu", scan: "Scan", duplikat: "Duplikat", "kein-pdf": "kein PDF", fehler: "Fehler" };
 let letzte = null;
@@ -48,7 +49,7 @@ export async function render(app) {
     const pre = el("pre", {}, auftrag);
     out.push(el("h2", {}, "Auftrag für den Claude-Chat"),
       el("p", {}, "Kopieren und im Claude-Chat (Ordnerfreigabe nur Datenordner, Skill «versicherungs-check») einfügen. Danach die Vorschläge hier unter «Policen» bestätigen."),
-      el("div", { className: "row" }, button("Auftrag kopieren", async (b) => { await navigator.clipboard.writeText(auftrag); b.textContent = "Kopiert"; })),
+      el("div", { className: "row" }, button("Auftrag kopieren", async (b) => { if (await kopiereMitVorschau(auftrag, { schwaerzung: app.einstellungen?.schwaerzung })) b.textContent = "Kopiert"; })),
       el("details", {}, el("summary", {}, "Das wird kopiert"), pre));
   }
   return out;

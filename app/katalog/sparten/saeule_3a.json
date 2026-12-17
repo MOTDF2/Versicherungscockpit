@@ -5,6 +5,7 @@
   "gruppe": "Einkommen und Vorsorge",
   "gesetz": "BVV 3 / VVG",
   "art": "summe",
+  "steuerKategorie": "saeule_3a",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

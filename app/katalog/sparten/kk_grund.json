@@ -5,6 +5,7 @@
   "gruppe": "Gesundheit",
   "gesetz": "KVG",
   "art": "schaden",
+  "steuerKategorie": "krankenversicherung",
   "versteckt": false,
   "erkennung": {
     "stichworte": [

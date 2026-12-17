@@ -17,7 +17,10 @@ export function ohneBetraege(text) {
 }
 
 /** Inhalt als Daten (rein, testbar). */
-export function notfallInhalt({ policen, katalog, heute = heuteIso() }) {
+export const FELDER = { sparte: "Sparte", versicherer: "Versicherer", policeNr: "Policen-Nr.", versichertePersonKk: "Vornamen bei Krankenkasse", hotline: "Hotline", schadenHotline: "Schaden-Hotline", assistance24h: "24h-Assistance", sofortmassnahmen: "Sofortmassnahmen" };
+
+export function notfallInhalt({ policen, katalog, heute = heuteIso(), felder = Object.keys(FELDER) }) {
+  const f = new Set(felder);
   const sp = (id) => katalog.sparten.find((s) => s.id === id);
   const eintraege = [], massnahmen = new Map();
   for (const p of policen.filter((x) => x.status === "aktiv")) {
@@ -26,11 +29,11 @@ export function notfallInhalt({ policen, katalog, heute = heuteIso() }) {
     const v = p.versicherer ?? {};
     const vornamen = sparten.some((s) => KK.has(s)) ? (p.versichertePersonen ?? []).map((n) => String(n).trim().split(/\s+/)[0]).filter(Boolean) : [];
     eintraege.push({
-      titel: ohneBetraege(`${sparten.map((s) => sp(s)?.name ?? s).join(" + ")} · ${v.name ?? "?"}`),
-      policeNr: ohneBetraege(p.policeNr ?? ""), versichert: vornamen.join(", "),
-      nummern: [["Hotline", v.hotline], ["Schaden", v.schadenHotline], ["24h-Assistance", v.assistance24h]].filter(([, n]) => n).map(([k, n]) => [k, ohneBetraege(n)]),
+      titel: ohneBetraege([f.has("sparte") ? sparten.map((s) => sp(s)?.name ?? s).join(" + ") : null, f.has("versicherer") ? v.name ?? "?" : null].filter(Boolean).join(" · ") || "Police"),
+      policeNr: f.has("policeNr") ? ohneBetraege(p.policeNr ?? "") || "–" : null, versichert: f.has("versichertePersonKk") ? vornamen.join(", ") : "",
+      nummern: [["Hotline", f.has("hotline") && v.hotline], ["Schaden", f.has("schadenHotline") && v.schadenHotline], ["24h-Assistance", f.has("assistance24h") && v.assistance24h]].filter(([, n]) => n).map(([k, n]) => [k, ohneBetraege(n)]),
     });
-    for (const s of sparten) {
+    if (f.has("sofortmassnahmen")) for (const s of sparten) {
       const d = sp(s);
       if (d?.notfall?.anzeigen !== false && d?.notfall?.sofortmassnahmen?.length && !massnahmen.has(d.name)) massnahmen.set(d.name, d.notfall.sofortmassnahmen.slice(0, 3).map(ohneBetraege));
     }
@@ -50,13 +53,13 @@ function zeichne(inhalt, g) {
   d.trennlinie();
   for (const e of inhalt.eintraege) {
     d.absatz(e.titel, { groesse: g + 1.5, fett: true, abstand: 1 });
-    d.absatz([nb(`Policen-Nr. ${e.policeNr || "–"}`), e.versichert ? `Versichert: ${e.versichert}` : null].filter(Boolean).join("   ·   "), { groesse: g, abstand: 0 });
+    const info = [e.policeNr ? nb(`Policen-Nr. ${e.policeNr}`) : null, e.versichert ? `Versichert: ${e.versichert}` : null].filter(Boolean);
+    if (info.length) d.absatz(info.join("   ·   "), { groesse: g, abstand: 0 });
     if (e.nummern.length) d.absatz(e.nummern.map(([k, n]) => nb(`${k}: ${n}`)).join("   ·   "), { groesse: g, fett: true, abstand: 5 });
     else d.abstand(5);
   }
   if (!inhalt.eintraege.length) d.absatz("Keine aktiven Policen erfasst.", { groesse: g });
-  d.trennlinie();
-  d.absatz("Sofortmassnahmen", { groesse: g + 1.5, fett: true, abstand: 2 });
+  if (inhalt.massnahmen.length) { d.trennlinie(); d.absatz("Sofortmassnahmen", { groesse: g + 1.5, fett: true, abstand: 2 }); }
   for (const [name, liste] of inhalt.massnahmen) {
     d.absatz(name, { groesse: g, fett: true, abstand: 0 });
     for (const m of liste) d.absatz("• " + m, { groesse: g, einzug: 8, abstand: 0 });

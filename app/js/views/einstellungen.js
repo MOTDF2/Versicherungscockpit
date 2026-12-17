@@ -4,6 +4,73 @@ import { datenNeuLaden, route, APP_VERSION } from "../main.js";
 import { readJson, writeJson } from "../data/store.js";
 import { exportieren, DATEIEN } from "../export/export.js";
 import { EINSTELLUNGEN_STANDARD } from "../data/ordner.js";
+import { FELDER } from "../export/notfallblatt.js";
+import { backup } from "../data/backup.js";
+import { ordnerWaehlen, gemerkterOrdner, berechtigung, createFsaHost } from "../host/fsa.js";
+import { log } from "../data/store.js";
+import { redact } from "../util/redact.js";
+
+async function aendere(app, fn, details) {
+  const e = (await readJson(app.host, "_system/einstellungen.json", null)) ?? structuredClone(EINSTELLUNGEN_STANDARD);
+  fn(e);
+  await writeJson(app.host, "_system/einstellungen.json", e, { wer: "hand", aktion: "einstellungen.geaendert", details });
+  app.einstellungen = e;
+}
+
+const SCHWAERZ = { ahv: "AHV-Nr. (756.xxxx.xxxx.xx)", iban: "IBAN", karten: "Kartennummern", geburtsdaten: "Geburtsdaten (TT.MM.JJJJ)" };
+
+function schwaerzung(app) {
+  const sw = { ahv: true, iban: true, karten: true, geburtsdaten: false, eigeneMuster: [], ...(app.einstellungen?.schwaerzung ?? {}) };
+  const muster = el("textarea", { rows: 3, value: (sw.eigeneMuster ?? []).join("\n"), placeholder: "ein regulärer Ausdruck pro Zeile, z. B. Muster(mann|frau)" });
+  const probe = el("input", { type: "text", placeholder: "Testtext, z. B. AHV 756.1234.5678.97" });
+  const ergebnis = el("p", { className: "muted" });
+  probe.addEventListener("input", () => { const m = muster.value.split("\n").map((x) => x.trim()).filter(Boolean); ergebnis.textContent = redact(probe.value, { ...sw, eigeneMuster: m }).text; });
+  return [
+    el("h2", {}, "Schwärzung"),
+    el("p", { className: "muted" }, "Gilt für alle Texte, die die App für den Claude-Chat vorbereitet (Eingang, Fragen, Fälle, Offerten, Jahrescheck). Vor jedem Kopieren erscheint eine Vorschau."),
+    ...Object.entries(SCHWAERZ).map(([k, t]) => el("label", { className: "check" },
+      el("input", { type: "checkbox", checked: !!sw[k], onchange: (ev) => aendere(app, (e) => { e.schwaerzung = { ...sw, ...(e.schwaerzung ?? {}), [k]: ev.target.checked }; }, `schwaerzung.${k}: ${ev.target.checked}`) }), t)),
+    el("label", {}, "Eigene Muster (z. B. Familiennamen, Adresse)", muster),
+    el("div", { className: "row" }, button("Muster speichern", async () => {
+      const m = muster.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      for (const x of m) { try { new RegExp(x, "g"); } catch (e) { return meldung(`Ungültiges Muster «${x}»: ${e.message}`, "rot"); } }
+      await aendere(app, (e) => { e.schwaerzung = { ...sw, ...(e.schwaerzung ?? {}), eigeneMuster: m }; }, `schwaerzung.eigeneMuster: ${m.length}`);
+      meldung(`${m.length} eigene(s) Muster gespeichert.`, "ok");
+    }, { sec: true })),
+    el("label", {}, "Probe", probe), ergebnis,
+  ];
+}
+
+function notfallFelder(app) {
+  const akt = new Set(app.einstellungen?.notfallblattFelder ?? Object.keys(FELDER));
+  return [
+    el("h3", {}, "Felder auf dem Notfallblatt"),
+    ...Object.entries(FELDER).map(([k, t]) => el("label", { className: "check" },
+      el("input", { type: "checkbox", checked: akt.has(k), onchange: (ev) => aendere(app, (e) => {
+        const s = new Set(e.notfallblattFelder ?? Object.keys(FELDER)); ev.target.checked ? s.add(k) : s.delete(k);
+        e.notfallblattFelder = Object.keys(FELDER).filter((x) => s.has(x));
+      }, `notfallblattFelder.${k}: ${ev.target.checked}`) }), t)),
+  ];
+}
+
+function backupAbschnitt(app) {
+  const status = el("p", { className: "muted" }, "Kopiert den ganzen Datenordner in einen Unterordner mit Datum (z. B. auf eine externe Festplatte). Im Ziel wird nichts gelöscht.");
+  return [
+    el("h2", {}, "Backup"),
+    status,
+    el("div", { className: "row" }, button("Backup erstellen", async () => {
+      let h = await gemerkterOrdner("backup");
+      if (h && (await berechtigung(h, true)) !== "granted") h = null;
+      if (!h) { try { h = await ordnerWaehlen("backup"); } catch (e) { if (e.name === "AbortError") return; throw e; } }
+      if ((await berechtigung(h, true)) !== "granted") return meldung("Keine Freigabe für den Backup-Ordner.", "rot");
+      const ziel = createFsaHost(h);
+      const r = await backup(app.host, ziel, { name: app.host.name, fortschritt: (n) => { if (n % 10 === 0) status.textContent = `${n} Dateien kopiert …`; } });
+      await log(app.host, "hand", "backup", `${h.name}/${r.ordner}`, `${r.dateien} Dateien, ${(r.bytes / 1048576).toFixed(1)} MB`);
+      status.textContent = `Letztes Backup: ${h.name}/${r.ordner} – ${r.dateien} Dateien, ${(r.bytes / 1048576).toFixed(1)} MB, geprüft.`;
+      meldung(`Backup erstellt: ${h.name}/${r.ordner} (${r.dateien} Dateien).`, "ok");
+    }), button("anderen Backup-Ordner wählen", async () => { try { await ordnerWaehlen("backup"); meldung("Backup-Ordner gewählt.", "ok"); } catch (e) { if (e.name !== "AbortError") throw e; } }, { sec: true })),
+  ];
+}
 
 const EXPORT_TEXT = { notfallblatt: "Notfallblatt.pdf", uebersicht: "Uebersicht.pdf", fristenIcs: "Fristen.ics", uebersichtMitBetraegen: "Beträge in der Übersicht", auto: "automatisch 10 s nach jeder Änderung" };
 
@@ -36,6 +103,9 @@ export async function render(app) {
     el("p", { className: "muted" }, app.exportHost
       ? (app.letzterExport ? `Letzter Export ${app.letzterExport.zeit.toLocaleTimeString("de-CH")}: ${app.letzterExport.dateien.join(", ") || "keine Änderung"}` : "Noch kein Export in dieser Sitzung.")
       : "Kein Exportordner freigegeben – unter «Einrichten» wählen.", app.exportFehler ? ` Fehler: ${app.exportFehler}` : ""),
+    ...notfallFelder(app),
+    ...schwaerzung(app),
+    ...backupAbschnitt(app),
     el("h2", {}, `Sparten (${k?.sparten.length ?? 0})`),
     el("p", { className: "muted" }, "Eigene Sparten: JSON-Datei in _system/katalog/eigene/sparten/ ablegen (Vorlage: _system/katalog/standard/_vorlage.json), dann «Katalog neu laden»."),
     el("table", { className: "stack" },

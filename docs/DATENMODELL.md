@@ -136,6 +136,8 @@ Eine Police kann mehrere **Bausteine** haben (z. B. Hausrat + Privathaftpflicht 
 - `kuendigungsregel`: id aus `regeln.json` oder Liste `[{ "wenn": <JSON-Logic über den Baustein>, "regel": "<id>" }]`, erster Treffer gilt, `wenn: null` = Standard (Beispiel: `saeule_3a.json`)
 - Standard-Sparten sind in `app/katalog/katalog.json` aufgelistet (die App kann ihre eigenen Dateien nicht auflisten). Eigene Sparten im Datenordner findet die App per `fs.readdir`.
 
+**`steuerKategorie`** (Sparte): `krankenversicherung` | `lebensversicherung` | `saeule_3a` | `ueber_lohn` | `uebrige` – nur Gruppierung im Jahresauszug (M13), keine Aussage zur Abzugsfähigkeit.
+
 ### 3.2 Risiko (`katalog/risiken.json`)
 
 ```json
