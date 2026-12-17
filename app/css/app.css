@@ -135,3 +135,19 @@ label.check input{width:20px;height:20px}
 
 #meldung{position:sticky;top:0;z-index:5}
 #meldung:empty{display:none}
+
+/* Etappe 3 */
+.suche input[type=search]{flex:1;min-width:16rem}
+.treffer-liste,.checkliste{list-style:none;padding:0}
+.treffer{display:flex;gap:.6rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.treffer .auszug{margin:.3rem 0}
+mark{background:light-dark(#fff3a8,#5a4b00);color:inherit;padding:0 .1em}
+.sachverhalt{white-space:pre-wrap;background:var(--panel);padding:.6rem .8rem;border-radius:6px}
+pre.entwurf{white-space:pre-wrap;background:var(--panel);padding:.6rem .8rem;border-radius:6px;font-family:inherit}
+.checkliste li{padding:.25rem 0}
+.checkliste li.erledigt label{text-decoration:line-through;opacity:.7}
+.frist{font-weight:600}
+.box-gelb{border-left-color:#e0b000}
+.checkliste label{display:inline;font-weight:normal}
+.checkliste .muted{font-size:.9em}
+#meldung{background:var(--bg,Canvas)}

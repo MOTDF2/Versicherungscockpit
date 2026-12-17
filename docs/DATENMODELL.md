@@ -198,22 +198,27 @@ Wie `police.json`, zusätzlich:
   "datum": "2026-12-14",
   "ort": "Bahnhof",
   "sachverhalt": "Wortlaut des Nutzers, unverändert",
+  "ergaenzungen": [ { "datum": "2026-12-15", "text": "datierte Ergänzung, Original bleibt" } ],
   "betroffenePersonen": ["Name"],
   "schaetzungChf": 1200,
+  "risiko": "diebstahl_einfach_auswaerts",
   "beurteilung": [
     { "policeId": "…", "baustein": "hausrat", "risiko": "diebstahl_einfach_auswaerts", "status": "gedeckt", "selbstbehalt": 200, "quelle": { }, "sicherheit": "sicher" }
   ],
-  "pflichten": [ { "text": "Polizeirapport", "frist": "sofort", "erledigt": false } ],
+  "pflichten": [ { "text": "Polizeirapport", "frist": "sofort", "erledigt": false, "quelle": "Sparte Hausratversicherung | {dokument, seite, ziffer, zitat}" } ],
+  "rueckfragen": [ { "frage": "War das Velo abgeschlossen?", "antwort": null } ],
   "meldung": { "an": "…", "gemeldetAm": null, "schadenNr": null, "entwurf": "…" },
   "status": "offen",
-  "abrechnung": { "betrag": null, "geprueft": false, "bemerkung": "" },
+  "abrechnung": { "betrag": null, "schadenChf": null, "geprueft": false, "bemerkung": "" },
   "verlauf": [ { "datum": "2026-12-14", "text": "Fall erfasst" } ]
 }
 ```
 
 - `art`: `schadenfall` (echt) oder `simulation` (Fall-Simulator, «was wäre wenn»)
 - `status`: `offen`, `gemeldet`, `in_bearbeitung`, `abgerechnet`, `abgelehnt`, `abgeschlossen`
-- `sachverhalt` wird nie automatisch umgeschrieben
+- `sachverhalt` wird nie umgeschrieben (App verweigert das Speichern); Korrekturen nur als datierte `ergaenzungen`
+- `risiko` (optional): Hauptrisiko aus dem Katalog; daraus schlägt die App die Checkliste vor, solange keine `beurteilung` vorliegt
+- `abrechnung.schadenChf`: anerkannter Schaden laut Abrechnung; `betrag`: ausbezahlt. Die App rechnet: min(Schaden, Summe) − Selbstbehalt
 
 ## 6. `profil.json` (Lückenanalyse)
 

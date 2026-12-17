@@ -34,6 +34,8 @@ Meist kommt ein Auftrag aus der App (Ansicht «Eingang» → «Auftrag kopieren�
 7. Bei neuer AVB-Version oder Prämienanpassung zusätzlich Ablauf F
 
 ### B Frage beantworten («Wer zahlt, wenn …?»)
+Meist kommt die Frage aus der App (Ansicht «Fragen» → «Frage für Claude kopieren») mit Fundstellen-Hinweisen aus der lokalen Suche (`policen/<id>/texte/<dokument>.txt`, Seite). Die Hinweise zuerst im Text prüfen, dann alle aktiven Policen und `_system/profil.json` berücksichtigen – auch Treffer, die die Suche nicht gefunden hat. Nur auf Unterlagen im Datenordner stützen; ohne Fundstelle klar «unklar» sagen.
+Auf Wunsch als Simulation speichern: `faelle/<id>/fall.json` mit `art: "simulation"` (Schema wie E).
 Antwortformat:
 - **Kurzantwort** (1–2 Sätze)
 - **Wer zahlt:** Police, Baustein, Reihenfolge bei mehreren (z. B. UVG vor Krankenkasse)
@@ -59,14 +61,19 @@ Antwortformat:
 3. Je Zeile: besser / gleich / schlechter / anders / unklar – Verschlechterungen zuerst
 4. Fazit: lohnt sich der Wechsel? Frühester Kündigungstermin der bestehenden Police, Deckungsunterbruch vermeiden; bei Krankenzusatz: **erst kündigen, wenn die neue Versicherung schriftlich bestätigt ist**
 
-### E Schadenfall
-1. Sachverhalt in meinen Worten übernehmen – **nie umformulieren, nichts weglassen, nichts hinzufügen**
+### E Schadenfall und Simulation
+Meist ist der Fall schon in der App erfasst (Ansicht «Fälle» → «Auftrag für Claude kopieren»); dann `faelle/<id>/fall.json` lesen und ergänzen, nicht neu anlegen.
+1. Sachverhalt in meinen Worten übernehmen – **nie umformulieren, nichts weglassen, nichts hinzufügen**. `sachverhalt` und `ergaenzungen[]` in fall.json nie ändern.
 2. Fehlende Angaben gezielt erfragen, die für die Deckung relevant sind (z. B. abgeschlossen? Ort? Datum? Wert?)
 3. Beurteilung wie B
 4. Checkliste Sofortmassnahmen und Unterlagen (aus Sparten-Definition und AVB)
 5. Entwurf der Schadenmeldung: vollständig, sachlich, chronologisch; Belege auflisten
-6. Fall in `faelle/<id>/fall.json` anlegen (nach Bestätigung)
-7. Später: Abrechnung prüfen (Selbstbehalt, Limiten, Zeit-/Neuwert, Rechenfehler)
+6. Nach meiner Bestätigung in `faelle/<id>/fall.json` schreiben (atomar, Schema DATENMODELL 5):
+   - `beurteilung[]`: `{policeId, baustein, risiko, status, summe, selbstbehalt, quelle {dokument, seite, ziffer, zitat}, sicherheit}` in der Reihenfolge der Leistungspflicht
+   - `pflichten[]`: `{text, frist, erledigt: false, quelle}` – bestehende Punkte (auch erledigte) behalten, nur ergänzen
+   - `rueckfragen[]`: `{frage, antwort: null}`; beantwortete Rückfragen beim nächsten Durchgang berücksichtigen
+   - `meldung.entwurf` (nur Schadenfall, nicht Simulation), `verlauf[]` ergänzen, `geaendertVon: "skill"`, Zeile in `_system/log.jsonl`
+7. Später: Abrechnung prüfen (Selbstbehalt, Limiten, Zeit-/Neuwert, Rechenfehler); die App rechnet aus `abrechnung` und `beurteilung` vor
 
 **Redlichkeit:** Ich helfe, den Fall korrekt, vollständig und fristgerecht darzustellen und zeige, welche Vertragsanpassung solche Fälle künftig decken würde. Ich schlage keine Darstellung vor, die vom tatsächlichen Sachverhalt abweicht – das wäre Versicherungsbetrug und gefährdet die ganze Leistung. Bei hohen Beträgen oder Ablehnung: Fachperson oder Ombudsman der Privatversicherung erwähnen.
 

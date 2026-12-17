@@ -14,6 +14,9 @@ import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, arch
 import { sha256 } from "../app/js/util/hash.js";
 import { apply } from "../app/js/data/jsonlogic.js";
 import { kontext, auswerten, mitQuittierungen } from "../app/js/data/regeln.js";
+import { tokens, seiten, baueIndex, suche } from "../app/js/util/search.js";
+import { ladeIndex } from "../app/js/data/texte.js";
+import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf } from "../app/js/data/fall.js";
 
 const APP = new URL("../app/", import.meta.url);
 const laden = async (p) => JSON.parse(await readFile(new URL(p, APP), "utf8"));
@@ -267,6 +270,99 @@ await test("Quittierung überlebt Datumswechsel", () => {
   const k2 = kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-18" });
   const b2 = mitQuittierungen(auswerten(katalogStd, k2), { befunde: b1 });
   assert.ok(b2.every((x) => x.quittiert));
+});
+
+// ---------- Etappe 3 ----------
+const AVB_TEXT = `=== Seite 1 ===
+Allgemeine Versicherungsbedingungen Hausrat und Privathaftpflicht (synthetisch).
+=== Seite 4 ===
+Ziff. B3 Einfacher Diebstahl auswärts: Versichert ist der Diebstahl ausserhalb der Wohnung. Velos sind nur versichert, wenn sie abgeschlossen waren.
+=== Seite 9 ===
+Ziff. D2 Privathaftpflicht: Versichert sind Schäden, die versicherte Personen Dritten zufügen, auch durch urteilsunfähige Kinder. Beschädigung eines Handys eines Kollegen ist gedeckt.
+=== Seite 12 ===
+Ziff. F1 Pflichten im Schadenfall: Diebstahl ist sofort der Polizei zu melden. Der Schaden ist innert 14 Tagen zu melden. Kontakt Max Muster, AHV 756.1234.5678.97.`;
+
+await test("Suche: Tokens normalisieren Umlaute und Endungen", () => {
+  assert.deepEqual(tokens("Diebstähle der Velos"), tokens("Diebstahl Velo"));
+  assert.equal(seiten(AVB_TEXT).length, 4);
+  assert.equal(seiten(AVB_TEXT)[2].seite, 9);
+});
+
+await test("M7: BM25 findet die richtige Seite", async () => {
+  const h = createMockHost({ "policen/2024-hausrat-musterversicherung-5678/texte/avb_2024-01-01_muster.txt": AVB_TEXT });
+  const { index, seiten: n, dokumente } = await ladeIndex(h, [{ ...beispielPolice, _ordner: "policen/2024-hausrat-musterversicherung-5678" }]);
+  assert.equal(n, 4); assert.equal(dokumente, 1);
+  const t1 = suche(index, "Kind beschädigt Handy eines Kollegen – wer zahlt?");
+  assert.equal(t1[0].seite, 9);
+  assert.ok(t1[0].auszug.includes("Handy"));
+  const t2 = suche(index, "Velo am Bahnhof gestohlen, Meldefrist Polizei");
+  assert.ok([4, 12].includes(t2[0].seite));
+  assert.deepEqual(suche(index, "Zahnarzt Kieferorthopädie"), []);
+});
+
+await test("M7: Frage für Claude ist geschwärzt und enthält Fundstellen-Hinweise", async () => {
+  const idx = baueIndex(seiten(AVB_TEXT).map((s) => ({ ...s, policeId: "x", ordner: "policen/x", versicherer: "Muster", dokument: "avb" })));
+  const t = suche(idx, "Pflichten Schadenfall Polizei melden");
+  const text = auftragFrage("Was muss ich bei Diebstahl tun? Meine AHV 756.1234.5678.97", t.slice(0, 2), { datenordner: "Versicherungscockpit" });
+  assert.ok(text.includes("Ablauf B"));
+  assert.ok(text.includes("policen/x/texte/avb.txt, Seite 12"));
+  assert.ok(!text.includes("756.1234"));
+  assert.ok(text.includes("[AHV-NR]"));
+});
+
+await test("M8 Abnahme: «Velo auswärts gestohlen» → Checkliste mit Polizeirapport und Meldefrist", async () => {
+  const fall = neuerFall({ titel: "Velo am Bahnhof gestohlen", datum: "2026-12-14", ort: "Bahnhof", sachverhalt: "Velo war abgeschlossen am Bahnhof, am Abend weg.", schaetzungChf: 1200, risiko: "diebstahl_einfach_auswaerts" });
+  assert.deepEqual(pruefeFall(fall), []);
+  assert.equal(fall.id, "2026-12-velo-am-bahnhof-gestohlen");
+  const v = checklisteVorschlaege(fall, [beispielPolice], katalogStd);
+  assert.ok(v.some((x) => /Polizeirapport/.test(x.text)));
+  assert.ok(v.some((x) => /Meldung innert Frist/.test(x.text)));
+  assert.ok(v.every((x) => x.quelle === "Sparte Hausratversicherung"));
+  const mit = { ...fall, pflichten: v };
+  assert.equal(checklisteVorschlaege(mit, [beispielPolice], katalogStd).length, 0);
+});
+
+await test("M8: Sachverhalt wird nie umgeschrieben, Fall wird gespeichert und protokolliert", async () => {
+  const h = createMockHost({});
+  const f = neuerFall({ titel: "Test", datum: "2026-12-01", sachverhalt: "Original" });
+  await speichereFall(h, f);
+  const geaendert = { ...structuredClone(f), sachverhalt: "Schöner formuliert" };
+  await assert.rejects(() => speichereFall(h, geaendert, { alt: f }), /nicht umgeschrieben/);
+  const ok = mitVerlauf(f, "Status: gemeldet"); ok.status = "gemeldet";
+  await speichereFall(h, ok, { alt: f });
+  const { faelle } = await ladeFaelle(h);
+  assert.equal(faelle[0].status, "gemeldet");
+  assert.equal(faelle[0].sachverhalt, "Original");
+  assert.ok(await h.exists("faelle/2026-12-test/belege"));
+  assert.ok((await h.readText("_system/log.jsonl")).includes("fall.geaendert"));
+});
+
+await test("M8: Abrechnung nachrechnen (Limite, Selbstbehalt, Differenz)", () => {
+  const f = neuerFall({ titel: "Velo", datum: "2026-12-14", sachverhalt: "x", schaetzungChf: 2600 });
+  f.beurteilung = [{ policeId: "p", baustein: "hausrat", risiko: "diebstahl_einfach_auswaerts", status: "gedeckt", summe: 2000, selbstbehalt: 200, quelle: { dokument: "avb", seite: 4 }, sicherheit: "sicher" }];
+  f.abrechnung.betrag = 1500;
+  const r = nachrechnen(f);
+  assert.equal(r.erwartet, 1800);
+  assert.equal(r.differenz, -300);
+  assert.ok(r.hinweise.some((h) => /Summe\/Limite/.test(h)));
+  assert.ok(r.hinweise.some((h) => /Weniger erhalten/.test(h)));
+  assert.equal(nachrechnen({ ...f, beurteilung: [] }).ok, false);
+  const vorl = nachrechnen({ ...f, beurteilung: [], risiko: "diebstahl_einfach_auswaerts" }, [beispielPolice]);
+  assert.equal(vorl.erwartet, 1800);
+  assert.ok(vorl.hinweise.some((h) => /Vorläufig/.test(h)));
+  assert.equal(brauchtFachperson(f), false);
+  assert.equal(brauchtFachperson({ ...f, status: "abgelehnt" }), true);
+  assert.equal(brauchtFachperson({ ...f, schaetzungChf: 8000 }), true);
+});
+
+await test("M8: Auftrag Fall nennt fall.json, Redlichkeit, kein Sachverhalt im Chat-Text", () => {
+  const f = neuerFall({ titel: "Handy Kollege", datum: "2026-12-10", sachverhalt: "Geheimer Wortlaut mit IBAN CH93 0076 2011 6238 5295 7" });
+  const t = auftragFall(f, { datenordner: "Versicherungscockpit" });
+  assert.ok(t.includes("faelle/2026-12-handy-kollege/fall.json"));
+  assert.ok(t.includes("nie umformulieren"));
+  assert.ok(!t.includes("Geheimer Wortlaut"));
+  const s = auftragFall({ ...f, art: "simulation" });
+  assert.ok(!s.includes("Entwurf der Schadenmeldung"));
 });
 
 console.log(`\n${n} Tests bestanden`);

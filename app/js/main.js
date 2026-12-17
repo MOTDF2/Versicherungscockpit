@@ -12,8 +12,10 @@ import * as cockpit from "./views/cockpit.js";
 import * as policen from "./views/policen.js";
 import * as einstellungen from "./views/einstellungen.js";
 import * as eingang from "./views/eingang.js";
+import * as fragen from "./views/fragen.js";
+import * as faelle from "./views/faelle.js";
 
-export const APP_VERSION = "0.3.1";
+export const APP_VERSION = "0.4.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
@@ -21,8 +23,8 @@ const VIEWS = [
   ["eingang", "Eingang", eingang],
   ["matrix", "Deckungsmatrix", matrix],
   ["luecken", "Lücken und Profil", luecken],
-  ["fragen", "Fragen", null, 3],
-  ["faelle", "Fälle", null, 3],
+  ["fragen", "Fragen", fragen],
+  ["faelle", "Fälle", faelle],
   ["offerten", "Offerten", null, 4],
   ["fristen", "Fristen", null, 4],
   ["einstellungen", "Einstellungen", einstellungen],
