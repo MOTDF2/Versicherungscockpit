@@ -1,6 +1,6 @@
 // M5/M6: Kontext bauen (DATENMODELL 8), Prüfregeln und generische Befunde auswerten, Quittierungen übernehmen.
 import { apply, varPfade, getVar } from "./jsonlogic.js";
-import { heuteIso, zeitstempel } from "../util/format.js";
+import { heuteIso, zeitstempel, datum } from "../util/format.js";
 
 export const ZAEHLT = ["gedeckt", "teilweise", "bedingt"];
 export const STUFEN = ["rot", "orange", "gelb", "blau"];
@@ -48,7 +48,7 @@ function fingerabdruck(regel, bezug, werte) {
   return JSON.stringify([regel, bezug ?? null, werte ?? null]);
 }
 
-export function auswerten(katalog, ktx) {
+export function auswerten(katalog, ktx, { avb = [], policen = [] } = {}) {
   const befunde = [];
   const generisch = Object.fromEntries((katalog.regeln.generisch ?? []).map((g) => [g.id, g]));
 
@@ -97,6 +97,23 @@ export function auswerten(katalog, ktx) {
   }
   if (generisch["G-UNSICHER"]) for (const [policeId, liste] of policenMitUnsicher) {
     befunde.push({ regel: "G-UNSICHER", stufe: generisch["G-UNSICHER"].stufe, titel: `${liste.length} Deckung(en) unbestätigt oder ohne Fundstelle`, text: generisch["G-UNSICHER"].text, bezug: { policeId }, quelle: null, _fp: fingerabdruck("G-UNSICHER", { policeId }, liste) });
+  }
+
+  // 4. Änderungs-Check AVB alt/neu (M10) und Prämienerhöhung
+  for (const c of avb) {
+    const rot = c.aenderungen.filter((a) => a.stufe === "rot");
+    const g = generisch[rot.length ? "G-AVB-VERSCHLECHTERUNG" : "G-AVB-AENDERUNG"];
+    if (!g || !c.aenderungen.length) continue;
+    const liste = (rot.length ? rot : c.aenderungen).map((a) => a.titel);
+    befunde.push({ regel: g.id, stufe: g.stufe, titel: `AVB ab ${datum(c.neu.gueltigAb)}: ${rot.length ? liste.join("; ") : c.aenderungen.length + " Änderung(en)"}`, text: g.text,
+      bezug: { policeId: c.policeId }, quelle: { dokument: c.neu.datei, seite: rot[0]?.neu?.seite ?? null }, _fp: fingerabdruck(g.id, { policeId: c.policeId, neu: c.neu.datei }, liste) });
+  }
+  if (generisch["G-PRAEMIE-ERHOEHT"]) for (const p of policen.filter((x) => x.status === "aktiv")) {
+    const v = [...(p.praemienVerlauf ?? [])].sort((a, b) => a.jahr - b.jahr).slice(-2);
+    if (v.length === 2 && v[1].total > v[0].total) {
+      const g = generisch["G-PRAEMIE-ERHOEHT"], pz = Math.round(((v[1].total - v[0].total) / v[0].total) * 1000) / 10;
+      befunde.push({ regel: g.id, stufe: g.stufe, titel: `Prämie ${p.versicherer?.name ?? p.id} ${v[1].jahr}: +${pz} %`, text: g.text, bezug: { policeId: p.id }, quelle: null, _fp: fingerabdruck(g.id, { policeId: p.id }, v) });
+    }
   }
 
   // Fingerabdrücke eindeutig machen (z. B. gleiche bedingte Deckung in zwei Bausteinen derselben Police).

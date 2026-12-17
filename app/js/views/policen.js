@@ -5,6 +5,7 @@ import { spartenName, datenNeuLaden, route } from "../main.js";
 import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../data/police.js";
 import { pruefePolice, DECKUNG_STATUS } from "../data/schema.js";
 import { inPapierkorb } from "../data/store.js";
+import { kuendigung } from "../data/fristen.js";
 
 async function sichern(app, ergebnis, aktion) {
   await speicherePolice(app.host, ergebnis.police, { wer: "hand", aktion, details: ergebnis.details });
@@ -70,7 +71,7 @@ function detail(app, p) {
     el("dl", { className: "facts" },
       ...[["Policen-Nr.", p.policeNr], ["Status", p.status], ["Laufzeit", `${datum(p.beginn)} – ${datum(p.ablauf)}`], ["Verlängerung", p.verlaengerung],
         ["Prämie", p.praemie ? `${chf(p.praemie.total)} ${p.praemie.periode === "jaehrlich" ? "jährlich" : p.praemie.periode ?? ""}, fällig ${p.praemie.faellig ?? "–"}` : "–"],
-        ["Kündigung", p.kuendigung?.spaetestensEingang ? `spätestens ${datum(p.kuendigung.spaetestensEingang)} eintreffend, auf ${datum(p.kuendigung.naechsterTermin)}` : "–"],
+        ["Kündigung", (() => { const k = !archiviert && kuendigung(p, app.katalog); return k?.spaetestens ? `spätestens ${datum(k.spaetestens)} eintreffend, auf ${datum(k.termin)} (${k.grundlage}${k.sicherheit === "unsicher" ? ", unsicher" : ""})` : k ? "Termin fehlt – aus Police/AVB ergänzen" : "–"; })()],
         ["Hotline", p.versicherer?.hotline], ["Schaden-Hotline", p.versicherer?.schadenHotline], ["24h-Assistance", p.versicherer?.assistance24h],
         ["Versicherte Personen", (p.versichertePersonen ?? []).join(", ")]]
         .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v || "–")])),
@@ -96,6 +97,18 @@ function detail(app, p) {
           archiviert ? null : el("div", { className: "row" },
             d.bestaetigt ? null : button("bestätigen", () => sichern(app, bestaetigeDeckung(p, bi, di), "deckung.bestaetigt"), { klein: true }),
             button("bearbeiten", () => deckungBearbeiten(app, p, bi, di), { sec: true, klein: true })))))))));
+  }
+  const avb = (app.avb ?? []).find((c) => c.policeId === p.id);
+  if (avb) {
+    out.push(el("h2", {}, `Änderungs-Check AVB ${datum(avb.alt.gueltigAb)} → ${datum(avb.neu.gueltigAb)}`));
+    out.push(avb.aenderungen.length ? el("ul", { className: "befunde avb" }, ...avb.aenderungen.map((a) => el("li", { className: `befund stufe-${a.stufe}` },
+      el("span", { className: "ampel" }),
+      el("div", {}, el("strong", {}, a.titel),
+        a.diff ? el("p", { className: "diff" }, ...a.diff.map((d) => (d.typ === "gleich" ? d.text + " " : el(d.typ === "neu" ? "ins" : "del", {}, d.text + " "))))
+          : el("p", {}, (a.neu ?? a.alt).text),
+        el("p", { className: "muted" }, [a.alt && `alt: ${a.alt.dokument}, S. ${a.alt.seite}`, a.neu && `neu: ${a.neu.dokument}, S. ${a.neu.seite}`].filter(Boolean).join(" · "))))))
+      : el("p", { className: "muted" }, "Keine Unterschiede im Text gefunden."));
+    out.push(el("p", { className: "muted" }, "Automatischer Textvergleich (Beträge bei Limite/Selbstbehalt). Bewertung der übrigen Änderungen im Chat: Skill, Ablauf F."));
   }
   if (p.praemienVerlauf?.length) out.push(el("h2", {}, "Prämienverlauf"), balken(p.praemienVerlauf.map((v) => ({ label: String(v.jahr), wert: v.total })), (v) => chf(v)));
   out.push(el("h2", {}, "Dokumente"));

@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Erwartete Befunde für police.beispiel.json + profil.beispiel.json (ohne weitere Policen). Abnahmetest Etappe 2.",
+  "_hinweis": "Erwartete Befunde für police.beispiel.json + profil.beispiel.json (ohne weitere Policen). Abnahmetest Etappe 2. Ab Etappe 4 inkl. Prämienerhöhung aus praemienVerlauf.",
   "befunde": [
     "R-HAUSRAT-UNTERVERSICHERUNG",
     "R-FREMDFAHRZEUG",
@@ -7,7 +7,8 @@
     "R-KINDER-URTEILSUNFAEHIG",
     "R-AUSLAND-HEILUNGSKOSTEN",
     "R-ANNULLATION",
-    "G-UNSICHER"
+    "G-UNSICHER",
+    "G-PRAEMIE-ERHOEHT"
   ],
   "nichtErwartet": [
     "R-PHV-FEHLT",

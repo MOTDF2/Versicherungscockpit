@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - run: node scripts/pruefe-daten.mjs
       - run: node tests/app.test.mjs
+      - name: Syntax aller App-Module
+        run: for f in $(find app/js -name '*.js'); do node --input-type=module --check < "$f" || { echo "Syntaxfehler in $f"; exit 1; }; done
   veroeffentlichen:
     needs: pruefen
     runs-on: ubuntu-latest

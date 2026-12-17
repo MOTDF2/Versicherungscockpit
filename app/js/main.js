@@ -14,8 +14,14 @@ import * as einstellungen from "./views/einstellungen.js";
 import * as eingang from "./views/eingang.js";
 import * as fragen from "./views/fragen.js";
 import * as faelle from "./views/faelle.js";
+import * as offerten from "./views/offerten.js";
+import * as fristenView from "./views/fristen.js";
+import { avbChecks } from "./data/avb.js";
+import { ladeOfferten } from "./data/offerten.js";
+import { ladeFaelle } from "./data/fall.js";
+import { fristen, stufe } from "./data/fristen.js";
 
-export const APP_VERSION = "0.4.0";
+export const APP_VERSION = "0.5.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
@@ -25,8 +31,8 @@ const VIEWS = [
   ["luecken", "Lücken und Profil", luecken],
   ["fragen", "Fragen", fragen],
   ["faelle", "Fälle", faelle],
-  ["offerten", "Offerten", null, 4],
-  ["fristen", "Fristen", null, 4],
+  ["offerten", "Offerten", offerten],
+  ["fristen", "Fristen", fristenView],
   ["einstellungen", "Einstellungen", einstellungen],
   ["einrichten", "Einrichten", einrichten],
 ];
@@ -37,7 +43,7 @@ export const app = {
   exportHost: null,     // freigegebener Exportordner (optional)
   status: "start",      // start | kein-fsa | kein-ordner | freigabe-noetig | nicht-eingerichtet | bereit
   standard: null, katalog: null,
-  policen: [], policenFehler: [], eingang: [], profil: null, einstellungen: null, befunde: [], kontext: null,
+  policen: [], policenFehler: [], eingang: [], offerten: [], faelle: [], avb: [], fristen: [], profil: null, einstellungen: null, befunde: [], kontext: null,
   installPrompt: null,
 };
 
@@ -71,7 +77,26 @@ export async function datenNeuLaden() {
   app.eingang = await eingangDateien(h);
   app.profil = await readJson(h, "_system/profil.json", null);
   app.einstellungen = await readJson(h, "_system/einstellungen.json", null);
+  app.offerten = (await ladeOfferten(h)).offerten;
+  app.faelle = (await ladeFaelle(h)).faelle;
+  app.avb = await avbChecks(h, app.policen).catch((e) => { console.warn("AVB-Check:", e); return []; });
+  app.fristen = fristen({ policen: app.policen, offerten: app.offerten, faelle: app.faelle, katalog: app.katalog });
   await befundeAktualisieren();
+  erinnern();
+}
+
+/** M11: Browser-Benachrichtigung je Frist und Stufe (90/30/7) einmal; nur solange die App offen ist. */
+export function erinnern() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const vorlauf = app.einstellungen?.erinnerungen?.vorlaufTage ?? [90, 30, 7];
+  const gesehen = JSON.parse(localStorage.getItem("vc-erinnert") ?? "{}");
+  for (const f of app.fristen ?? []) {
+    const s = stufe(f.tage, vorlauf);
+    if (s == null || gesehen[f.id] === s) continue;
+    gesehen[f.id] = s;
+    new Notification(f.tage === 0 ? "Heute fällig" : `Noch ${f.tage} Tage`, { body: `${f.titel} – ${f.datum.split("-").reverse().join(".")}`, icon: "icons/icon-192.png", tag: f.id });
+  }
+  localStorage.setItem("vc-erinnert", JSON.stringify(gesehen));
 }
 
 /** Prüfregeln auswerten, Quittierungen übernehmen, befunde.json nur bei Änderung schreiben. */
@@ -79,14 +104,14 @@ export async function befundeAktualisieren() {
   const h = app.host;
   const alt = await readJson(h, "_system/befunde.json", null).catch(() => null);
   app.kontext = kontext({ policen: app.policen, profil: app.profil ?? {}, katalog: app.katalog });
-  const neu = mitQuittierungen(auswerten(app.katalog, app.kontext), alt);
+  const neu = mitQuittierungen(auswerten(app.katalog, app.kontext, { avb: app.avb ?? [], policen: app.policen }), alt);
   if (geaendert(alt, neu)) await writeJson(h, "_system/befunde.json", befundeDatei(neu), { aktion: "befunde.aktualisiert", details: `${neu.length} Befunde` });
   app.befunde = neu;
 }
 
 function renderNav(cur) {
   const offeneBef = (app.befunde ?? []).filter((b) => !b.quittiert);
-  const zaehler = { luecken: offeneBef.filter((b) => b.stufe === "rot").length || "", policen: app.policen.filter((p) => p.status === "aktiv").length || "", eingang: app.eingang.length || "" };
+  const zaehler = { luecken: offeneBef.filter((b) => b.stufe === "rot").length || "", policen: app.policen.filter((p) => p.status === "aktiv").length || "", eingang: app.eingang.length || "", fristen: (app.fristen ?? []).filter((f) => f.tage != null && f.tage >= 0 && f.tage <= 30).length || "", offerten: app.offerten.length || "" };
   $("#nav").replaceChildren(...VIEWS.map(([id, name, mod, etappe]) => {
     const a = el("a", { href: "#" + id, className: mod ? "" : "off", title: etappe ? `folgt in Etappe ${etappe}` : null }, el("span", {}, name), el("small", {}, String(zaehler[id] ?? (etappe ? "E" + etappe : ""))));
     if (id === cur) a.setAttribute("aria-current", "page");
@@ -118,6 +143,7 @@ async function start() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
   // Bei Rückkehr ins Fenster neu laden (Eingang prüfen, M2: Polling beim Fokus)
   window.addEventListener("focus", async () => { if (app.status === "bereit" && !document.querySelector("dialog[open]")) { eingang.zuruecksetzen(); await datenNeuLaden().catch(console.error); route(); } });
+  setInterval(() => { if (app.status === "bereit") erinnern(); }, 60 * 60 * 1000);
   try { await laden(); } catch (e) { console.error(e); app.status = "kein-ordner"; app.startFehler = e.message; }
   route();
 }

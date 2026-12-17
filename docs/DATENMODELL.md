@@ -187,6 +187,10 @@ Wie `police.json`, zusätzlich:
 
 `bewertung`: `besser`, `gleich`, `schlechter`, `anders`, `unklar`
 
+Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des Skills ergänzen Themen, die die App nicht kennt (Klauseln). `wechselMoeglichAb` berechnet die App aus der Kündigung der bestehenden Police.
+
+**Kündigung (`police.kuendigung`):** `regel` (id aus regeln.json, sonst Regel der Sparte), `vertraglicheFrist` («3 Monate»), optional `naechsterTermin` und `spaetestensEingang` laut Police. Die App rechnet: Ende Versicherungsjahr (Beginn + n Jahre − 1 Tag); VVG ab 3. Vertragsjahr, ab vertraglichem `ablauf` jährlich; eintreffend bis (Termin + 1 Tag) − Frist − 1 Tag (31.12. mit 3 Monaten → 30.09.). KVG: 31.12. bzw. 30.06., eintreffend bis letzter Arbeitstag November bzw. März (ohne Feiertage). Optional `antragAm` für die Widerrufsfrist (14 Tage).
+
 ## 5. `fall.json`
 
 ```json

@@ -56,7 +56,8 @@ Antwortformat:
 6. Auf Wunsch `_system/befunde.json` aktualisieren
 
 ### D Offertvergleich
-1. Offerte wie in A extrahieren
+Die App vergleicht Prämie und Deckungen je Risiko selbst (Ansicht «Offerten»). Der Skill ergänzt, was die App nicht sieht (Klauseln, Ausschlüsse, Wartefristen), und schreibt nach meinem OK `vergleich.zeilen[]`, `vergleich.fazit`, `vergleich.erstellt` in `offerten/<id>/offerte.json`.
+1. Offerte wie in A extrahieren, nach `offerten/<id>/` (offerte.json wie police.json plus `vergleichMit`, `gueltigBis`)
 2. Synopse mit bestehender Police: Prämie, Summen, Selbstbehalte, Klauseln (Grobfahrlässigkeit, Neuwert/Zeitwert, Diebstahl auswärts, Assistance, Wartefristen), Ausschlüsse
 3. Je Zeile: besser / gleich / schlechter / anders / unklar – Verschlechterungen zuerst
 4. Fazit: lohnt sich der Wechsel? Frühester Kündigungstermin der bestehenden Police, Deckungsunterbruch vermeiden; bei Krankenzusatz: **erst kündigen, wenn die neue Versicherung schriftlich bestätigt ist**
@@ -78,6 +79,7 @@ Meist ist der Fall schon in der App erfasst (Ansicht «Fälle» → «Auftrag f�
 **Redlichkeit:** Ich helfe, den Fall korrekt, vollständig und fristgerecht darzustellen und zeige, welche Vertragsanpassung solche Fälle künftig decken würde. Ich schlage keine Darstellung vor, die vom tatsächlichen Sachverhalt abweicht – das wäre Versicherungsbetrug und gefährdet die ganze Leistung. Bei hohen Beträgen oder Ablehnung: Fachperson oder Ombudsman der Privatversicherung erwähnen.
 
 ### F AVB alt/neu (Änderungs-Check)
+Die App vergleicht automatisch, sobald eine Police zwei AVB-Fassungen (`dokumente[]` mit `typ: "avb"`, verschiedenem `gueltigAb`) und beide Texte unter `texte/` hat; gesenkte Limiten und erhöhte Selbstbehalte werden rot. Neue AVB deshalb als **zusätzliches** Dokument eintragen, die alte Fassung nicht ersetzen. Prämien je Jahr in `praemienVerlauf[]` nachführen.
 1. Abschnitte nach Ziffern paaren
 2. Liste Änderungen: Verbesserung / Verschlechterung / neutral, je mit Fundstelle alt und neu
 3. Bei Verschlechterung oder Prämienerhöhung: Kündigungsrecht laut AVB und gesetzlich (regeln.json) mit Termin nennen

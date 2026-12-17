@@ -151,3 +151,15 @@ pre.entwurf{white-space:pre-wrap;background:var(--panel);padding:.6rem .8rem;bor
 .checkliste label{display:inline;font-weight:normal}
 .checkliste .muted{font-size:.9em}
 #meldung{background:var(--bg,Canvas)}
+
+/* Etappe 4 */
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:14px}
+.synopse tr.bew-schlechter td{background:light-dark(#fde2e2,#3a1414)}
+.synopse tr.bew-besser td{background:light-dark(#e3f4e8,#12301d)}
+.synopse tr.bew-unklar td{background:light-dark(#fff6d6,#3a3210)}
+.pill.bew-schlechter{border-color:var(--rot)}
+.fristen tr.frist-rot td:first-child,.fristen tr.frist-rot td:nth-child(2){color:var(--rot);font-weight:600}
+.fristen tr.frist-orange td:nth-child(2){font-weight:600}
+.fristen tr.frist-vorbei{opacity:.6}
+.diff ins{background:light-dark(#e3f4e8,#12301d);text-decoration:none}
+.diff del{background:light-dark(#fde2e2,#3a1414)}

@@ -16,6 +16,9 @@ import { apply } from "../app/js/data/jsonlogic.js";
 import { kontext, auswerten, mitQuittierungen } from "../app/js/data/regeln.js";
 import { tokens, seiten, baueIndex, suche } from "../app/js/util/search.js";
 import { ladeIndex } from "../app/js/data/texte.js";
+import { kuendigung, fristen, spaetestensEingang, stufe, ics, naechstesDatum } from "../app/js/data/fristen.js";
+import { bewerte, vergleiche } from "../app/js/data/offerten.js";
+import { vergleicheFassungen, avbChecks, betraege } from "../app/js/data/avb.js";
 import { neuerFall, pruefeFall, speichereFall, ladeFaelle, checklisteVorschlaege, nachrechnen, brauchtFachperson, auftragFall, auftragFrage, mitVerlauf } from "../app/js/data/fall.js";
 
 const APP = new URL("../app/", import.meta.url);
@@ -205,7 +208,7 @@ const beispielProfil = await laden("beispiele/profil.beispiel.json");
 const erwartet = await laden("beispiele/befunde.erwartet.json");
 
 await test("Abnahme Etappe 2: Beispieldaten ergeben genau befunde.erwartet.json", () => {
-  const b = auswerten(katalogStd, kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-20" }));
+  const b = auswerten(katalogStd, kontext({ policen: [beispielPolice], profil: beispielProfil, katalog: katalogStd, heute: "2026-12-20" }), { policen: [beispielPolice] });
   const ids = [...new Set(b.map((x) => x.regel))].sort();
   assert.deepEqual(ids, [...erwartet.befunde].sort());
   for (const nicht of erwartet.nichtErwartet) assert.ok(!ids.includes(nicht), nicht);
@@ -363,6 +366,79 @@ await test("M8: Auftrag Fall nennt fall.json, Redlichkeit, kein Sachverhalt im C
   assert.ok(!t.includes("Geheimer Wortlaut"));
   const s = auftragFall({ ...f, art: "simulation" });
   assert.ok(!s.includes("Entwurf der Schadenmeldung"));
+});
+
+// ---------- Etappe 4 ----------
+const pol = (x) => ({ schemaVersion: 1, id: "2025-hausrat-test-0001", status: "aktiv", versicherer: { name: "Test AG" }, bausteine: [{ sparte: "hausrat", deckungen: [] }], ...x });
+
+await test("M11 Abnahme: Ablauf 31.12., 3 Monate Frist → spätestens 30.09., Erinnerung ab 90 Tagen", () => {
+  const p = pol({ beginn: "2025-01-01", ablauf: "2026-12-31", kuendigung: { regel: "vvg_standard", vertraglicheFrist: "3 Monate" } });
+  const k = kuendigung(p, katalogStd, "2026-06-01");
+  assert.equal(k.termin, "2026-12-31");
+  assert.equal(k.spaetestens, "2026-09-30");
+  assert.equal(spaetestensEingang("2027-06-30", 3), "2027-03-31");
+  const f = fristen({ policen: [p], katalog: katalogStd, heute: "2026-07-02" }).find((x) => x.art === "kuendigung");
+  assert.equal(f.tage, 90); assert.equal(stufe(f.tage), 90);
+  assert.equal(stufe(91), null); assert.equal(stufe(25), 30); assert.equal(stufe(3), 7);
+  // nach dem 30.09. → nächstes Jahr
+  assert.equal(kuendigung(p, katalogStd, "2026-10-01").termin, "2027-12-31");
+});
+
+await test("M11: VVG ohne Ablauf erst ab Ende 3. Vertragsjahr; KVG letzter Arbeitstag November", () => {
+  const p = pol({ beginn: "2025-04-01", kuendigung: {} });
+  const k = kuendigung(p, katalogStd, "2025-05-01");
+  assert.equal(k.termin, "2028-03-31"); assert.equal(k.spaetestens, "2027-12-31"); assert.equal(k.sicherheit, "unsicher");
+  const kk = pol({ beginn: "2020-01-01", bausteine: [{ sparte: "kk_grund", details: { modell: "hmo", ordentlicheFranchise: false }, deckungen: [] }] });
+  const kg = kuendigung(kk, katalogStd, "2026-10-01");
+  assert.equal(kg.termin, "2026-12-31"); assert.equal(kg.spaetestens, "2026-11-30");
+  const kk2 = pol({ beginn: "2020-01-01", bausteine: [{ sparte: "kk_grund", details: { modell: "standard", ordentlicheFranchise: true }, deckungen: [] }] });
+  assert.equal(kuendigung(kk2, katalogStd, "2026-01-15").termin, "2026-06-30");
+});
+
+await test("M11: Prämie, Offerte, Fall-Fristen und Fristen.ics", () => {
+  assert.equal(naechstesDatum("01.01.", "2026-12-17"), "2027-01-01");
+  const p = pol({ beginn: "2024-01-01", ablauf: "2026-12-31", praemie: { total: 500, faellig: "01.04." }, kuendigung: { vertraglicheFrist: "3 Monate" } });
+  const fall = { id: "f1", art: "schadenfall", titel: "Velo", status: "offen", pflichten: [{ text: "Meldung", frist: "2026-12-28", erledigt: false }] };
+  const l = fristen({ policen: [p], offerten: [{ id: "o1", gueltigBis: "2027-01-31" }], faelle: [fall], katalog: katalogStd, heute: "2026-12-17" });
+  assert.deepEqual(l.map((x) => x.art).sort(), ["fall", "kuendigung", "offerte", "praemie"]);
+  const t = ics(l, { stand: new Date("2026-12-17T10:00:00Z") });
+  assert.ok(t.startsWith("BEGIN:VCALENDAR\r\n") && t.trim().endsWith("END:VCALENDAR"));
+  assert.equal((t.match(/BEGIN:VEVENT/g) ?? []).length, 4);
+  assert.ok(t.includes("DTSTART;VALUE=DATE:20261228"));
+  assert.ok(t.includes("TRIGGER:-P90D"));
+  assert.ok(t.split("\r\n").every((z) => z.length <= 75));
+});
+
+await test("M9 Abnahme: höherer Selbstbehalt in der Offerte → «schlechter»", () => {
+  const offerte = { ...structuredClone(beispielPolice), id: "2027-hausrat-andere-0001", vergleichMit: beispielPolice.id, gueltigBis: "2027-01-31", praemie: { total: 550 } };
+  offerte.bausteine[0].deckungen.find((d) => d.risiko === "diebstahl_einfach_auswaerts").selbstbehalt = 500;
+  const v = vergleiche(offerte, beispielPolice, katalogStd, "2026-12-17");
+  const z = v.zeilen.find((x) => x.risiko === "diebstahl_einfach_auswaerts");
+  assert.equal(z.bewertung, "schlechter");
+  assert.equal(v.zeilen.find((x) => x.thema === "Prämie").bewertung, "besser");
+  assert.ok(v.zaehl.schlechter >= 1);
+  assert.ok(v.hinweise.some((h) => /Verschlechterung/.test(h)));
+  assert.equal(bewerte({ status: "gedeckt", summe: 2000, selbstbehalt: 200 }, { status: "gedeckt", summe: 5000, selbstbehalt: 500 }), "anders");
+  assert.equal(bewerte({ status: "bedingt" }, { status: "gedeckt" }), "besser");
+  assert.equal(bewerte({ status: "gedeckt" }, null), "schlechter");
+});
+
+await test("M10 Abnahme: AVB neu mit gesenkter Limite → roter Befund", async () => {
+  const alt = "=== Seite 3 ===\nB3 Einfacher Diebstahl auswärts: Entschädigung bis CHF 5'000 pro Ereignis.\nB4 Selbstbehalt CHF 200.\n";
+  const neu = "=== Seite 3 ===\nB3 Einfacher Diebstahl auswärts: Entschädigung bis CHF 2'000 pro Ereignis.\nB4 Selbstbehalt CHF 200.\nB5 Neu: Assistance.\n";
+  const r = vergleicheFassungen(alt, neu);
+  assert.equal(r.aenderungen[0].stufe, "rot");
+  assert.match(r.aenderungen[0].titel, /Limite gesenkt/);
+  assert.ok(r.aenderungen.some((a) => a.art === "neu"));
+  assert.ok(!r.aenderungen.some((a) => a.ziffer === "B4"));
+  const p = { ...structuredClone(beispielPolice), _ordner: "policen/x", dokumente: [
+    { typ: "avb", datei: "avb_2024-01-01_muster.pdf", gueltigAb: "2024-01-01" }, { typ: "avb", datei: "avb_2027-01-01_muster.pdf", gueltigAb: "2027-01-01" }] };
+  const h = createMockHost({ "policen/x/texte/avb_2024-01-01_muster.txt": alt, "policen/x/texte/avb_2027-01-01_muster.txt": neu });
+  const checks = await avbChecks(h, [p]);
+  const b = auswerten(katalogStd, kontext({ policen: [p], profil: beispielProfil, katalog: katalogStd }), { avb: checks, policen: [p] });
+  const rot = b.find((x) => x.regel === "G-AVB-VERSCHLECHTERUNG");
+  assert.equal(rot.stufe, "rot"); assert.match(rot.titel, /Limite gesenkt/);
+  assert.deepEqual(betraege("Fr. 200.– und 5 000 Franken"), [200, 5000]);
 });
 
 console.log(`\n${n} Tests bestanden`);
