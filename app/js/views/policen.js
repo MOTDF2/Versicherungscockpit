@@ -50,7 +50,7 @@ function detail(app, p) {
   (p.bausteine ?? []).forEach((b, bi) => (b.deckungen ?? []).forEach((d, di) => { if (!d.bestaetigt && d.quelle && d.sicherheit === "sicher") offen.push([bi, di]); }));
   const archiviert = p._ordner.startsWith("archiv/");
   const out = [
-    el("p", {}, el("a", { href: "#policen", onclick: () => sessionStorage.removeItem("vc-police") }, "← alle Policen")),
+    el("p", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.removeItem("vc-police"); route(); } }, "← alle Policen")),
     el("h1", {}, `${p.versicherer?.name ?? "?"} · ${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")}`),
     schemaFehler.length ? el("div", { className: "box box-rot" }, "police.json weicht vom Schema ab: " + schemaFehler.join("; ")) : null,
     archiviert ? el("div", { className: "box" }, "Archiviert – nur Ansicht.") : el("div", { className: "row" },
@@ -138,10 +138,11 @@ export async function render(app) {
       select("f-status", "Status", ["aktiv", "gekuendigt", "abgelaufen", "sistiert"].map((s) => [s, s]), filter.status, (v) => { filter.status = v; neu(); }),
       select("f-vers", "Versicherer", versicherer.map((v) => [v, v]), filter.versicherer, (v) => { filter.versicherer = v; neu(); })),
     liste.length ? el("table", { className: "stack" },
-      el("thead", {}, el("tr", {}, ...["Versicherer", "Sparten", "Policen-Nr.", "Prämie", "Kündigung bis"].map((h) => el("th", {}, h)))),
+      el("thead", {}, el("tr", {}, ...["Versicherer", "Sparten", "Versicherte Personen", "Policen-Nr.", "Prämie", "Kündigung bis"].map((h) => el("th", {}, h)))),
       el("tbody", {}, ...liste.map((x) => el("tr", {},
         el("td", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.setItem("vc-police", x.id); neu(); } }, x.versicherer?.name ?? x.id)),
         el("td", {}, (x.bausteine ?? []).map((b) => spartenName(b.sparte)).join(", ")),
+        el("td", {}, (x.versichertePersonen ?? []).join(", ") || "–"),
         el("td", {}, x.policeNr ?? "–"),
         el("td", {}, x.praemie ? `${chf(x.praemie.total)} ${x.praemie.periode ?? ""}` : "–"),
         el("td", {}, datum(x.kuendigung?.spaetestensEingang))))))
