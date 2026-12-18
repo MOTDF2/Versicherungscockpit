@@ -9,3 +9,11 @@
 - **Fristen:** kompakte Tabelle (kleinere Abstände, Spalte «Tage» rechtsbündig, Grundlage klein). Hinweise und «eintreffend bis … wirksam auf …» als Tooltip auf der Zeile.
 - **Notfallblatt:** Notrufnummern als 6 Kacheln mit grosser Nummer. Je Versicherer ein Block: links Name, Sparten mit Policen-Nr. und versicherte Vornamen (Krankenkasse), rechts die Nummern. Gleiche Nummern werden zusammengefasst (z. B. «Hotline / Schaden»). Sofortmassnahmen unverändert. `notfallInhalt` liefert jetzt `versicherer` statt `eintraege`.
 - Tests: 45.
+
+## Vorschau-Artefakt – 18.12.2026
+
+- Echte App mit synthetischen Beispieldaten als Claude-Artefakt «Versicherungs-Cockpit (Vorschau)», im Projekt sichtbar.
+- Bau: `node scripts/artefakt.mjs` → `dist/vorschau/` (nicht im Git), danach alle Dateien als Artefakt neu veröffentlichen.
+- Start über `scripts/vorschau/vorschau.js`: In-Memory-Ordner (`host/mock.js`), Daten aus `scripts/vorschau/daten.js`. In der App nur ein Haken in `main.js` (`globalThis.VC_VORSCHAU`), ohne Wirkung auf GitHub Pages.
+- Im Artefakt: kein Ordnerzugriff, kein Speichern, kein Offline, keine Downloads. Neuladen setzt alles zurück.
+- Nach jeder App-Änderung die Vorschau neu bauen und veröffentlichen.

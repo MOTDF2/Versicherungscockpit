@@ -58,6 +58,9 @@ export function spartenName(id) { return app.katalog?.sparten.find((s) => s.id =
 
 /** Ordner-Freigabe prüfen und Daten laden. */
 export async function laden() {
+  // Vorschau-Artefakt (scripts/vorschau/): In-Memory-Ordner mit synthetischen Daten, nichts wird gespeichert.
+  const v = globalThis.VC_VORSCHAU;
+  if (v) { app.host = v.host; app.exportHost = v.exportHost; await datenNeuLaden(); app.status = "bereit"; return; }
   if (!fsaAvailable()) { app.status = "kein-fsa"; return; }
   const h = await gemerkterOrdner("daten");
   if (!h) { app.status = "kein-ordner"; return; }
@@ -160,7 +163,7 @@ async function start() {
   $("#ver").textContent = "Version " + APP_VERSION;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); app.installPrompt = e; if (location.hash === "#einrichten") route(); });
   window.addEventListener("hashchange", route);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
+  if (!globalThis.VC_VORSCHAU && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service Worker:", e));
   // Bei Rückkehr ins Fenster neu laden (Eingang prüfen, M2: Polling beim Fokus)
   window.addEventListener("focus", async () => { if (app.status === "bereit" && !document.querySelector("dialog[open]")) { eingang.zuruecksetzen(); await datenNeuLaden().catch(console.error); route(); } });
   setInterval(() => { if (app.status === "bereit") erinnern(); }, 60 * 60 * 1000);
