@@ -205,3 +205,10 @@ table.fristen .klein{font-size:13px;color:var(--muted)}
 table.fristen .warn{color:var(--orange);font-weight:600}
 /* Fälle */
 .row.ende{justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px;margin-top:28px}
+/* 0.9: Matrix gemischt, Prämien Vorjahr */
+.z-gemischt{border:1px solid var(--blau);color:var(--blau)}
+.matrix thead th .muted{font-size:12px;font-weight:400}
+.bars.mit-extra .barrow{grid-template-columns:minmax(0,14em) minmax(0,1fr) 8em 7.5em}
+.barextra{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+@media(max-width:760px){.bars.mit-extra .barrow{grid-template-columns:minmax(0,5em) minmax(0,1fr) 6.5em 5.5em}}
+.row.filters label.check{align-self:flex-end;min-height:44px}

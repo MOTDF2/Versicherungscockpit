@@ -2,12 +2,18 @@
 import { el, button, balken, meldung } from "../util/dom.js";
 import { chf, heuteIso, datum } from "../util/format.js";
 import { spartenName, route } from "../main.js";
-import { verlauf, jahresauszug, auszugCsv, KATEGORIE } from "../data/praemien.js";
+import { verlauf, jahresauszug, auszugCsv, KATEGORIE, vorjahr } from "../data/praemien.js";
 import { PdfDokument } from "../export/pdf.js";
 import { herunterladen } from "../util/kopieren.js";
 import { log } from "../data/store.js";
 
 const zustand = { jahr: null, archiv: true };
+
+/** « · Max, Mia» für Policen mit erfassten Personen (unterscheidet z. B. mehrere Grundversicherungen). */
+function personen(app, id) {
+  const ps = app.policen.find((p) => p.id === id)?.versichertePersonen ?? [];
+  return ps.length && ps.length <= 3 ? " · " + ps.join(", ") : "";
+}
 
 function auszugPdf(a) {
   const d = new PdfDokument({ titel: `Prämien ${a.jahr}` });
@@ -39,9 +45,9 @@ export async function render(app) {
     el("h2", {}, "Entwicklung je Police"),
     el("label", { className: "check" }, el("input", { type: "checkbox", checked: zustand.archiv, onchange: (e) => { zustand.archiv = e.target.checked; route(); } }), "archivierte Policen zeigen"),
     v.length ? el("div", { className: "verlauf" }, ...v.map((x) => el("div", { className: "verlauf-police" },
-      el("h3", {}, `${x.name} · ${x.sparten.map(spartenName).join(", ")}${x.status !== "aktiv" ? " (" + x.status + ")" : ""}`,
+      el("h3", {}, `${x.name} · ${x.sparten.map(spartenName).join(", ")}${personen(app, x.policeId)}${x.status !== "aktiv" ? " (" + x.status + ")" : ""}`,
         x.veraenderungProzent != null ? el("span", { className: x.veraenderungProzent > 0 ? "teurer" : "guenstiger" }, ` ${x.veraenderungProzent > 0 ? "+" : ""}${x.veraenderungProzent} % seit ${x.punkte[0].jahr}`) : null),
-      balken(x.punkte.map((p) => ({ label: String(p.jahr) + (p.aktuell ? "*" : ""), wert: p.total })), (w) => chf(w)))))
+      balken(x.punkte.map((p, i) => ({ label: String(p.jahr) + (p.aktuell ? "*" : ""), wert: p.total, ...vorjahr(x.punkte[i - 1], p) })), (w) => chf(w)))))
       : el("p", { className: "muted" }, "Keine Prämien erfasst."),
     el("p", { className: "muted" }, "* aktuelle Jahresprämie laut Police (noch nicht im Prämienverlauf). Prämien pro Jahr in police.json unter praemienVerlauf nachführen (macht der Skill beim Einlesen von Prämienrechnungen)."),
 

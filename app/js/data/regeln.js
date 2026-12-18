@@ -15,6 +15,19 @@ export function aktiveBausteine(policen) {
   return out;
 }
 
+/** Versicherte Personen einer Police (leer = ganzer Haushalt, z. B. Hausrat oder Privathaftpflicht). */
+export const personenVon = (p) => (p?.versichertePersonen ?? []).map((n) => String(n).trim()).filter(Boolean);
+/** Deckt die Police diese Person? Policen ohne Personen gelten für alle. */
+export const deckt = (p, person) => { const ps = personenVon(p); return !ps.length || ps.includes(person); };
+
+/** Wie oft ist dieselbe Person gedeckt (Maximum über alle Personen)? policen: je deckendem Baustein die Police.
+ *  Mehrere Grundversicherungen für verschiedene Personen sind so keine Doppeldeckung. */
+export function anzahlJePerson(policen) {
+  const namen = [...new Set(policen.flatMap(personenVon))];
+  if (!namen.length) return policen.length;
+  return Math.max(...namen.map((n) => policen.filter((p) => deckt(p, n)).length));
+}
+
 export function kontext({ policen = [], profil = {}, katalog, heute = heuteIso() }) {
   const bausteine = aktiveBausteine(policen);
   const sparten = {}, sparte = {};
@@ -29,9 +42,11 @@ export function kontext({ policen = [], profil = {}, katalog, heute = heuteIso()
     for (const d of b.deckungen ?? []) {
       const x = (risiko[d.risiko] ??= { anzahl: 0, gedeckt: 0, teilweise: 0, bedingt: 0, unklar: 0, nicht_gedeckt: 0, policen: [], art: "gemischt" });
       if (d.status in x) x[d.status]++;
-      if (ZAEHLT.includes(d.status)) { x.anzahl++; x.policen.push({ policeId: b.policeId, sparte: b.sparte, status: d.status }); }
+      if (ZAEHLT.includes(d.status)) { (x._p ??= []).push(b.police); x.policen.push({ policeId: b.policeId, sparte: b.sparte, status: d.status }); }
     }
   }
+  // anzahl = Mehrfachdeckung derselben Person; anzahlBausteine = alle deckenden Bausteine
+  for (const x of Object.values(risiko)) { x.anzahlBausteine = x._p?.length ?? 0; x.anzahl = x._p ? anzahlJePerson(x._p) : 0; delete x._p; }
   const pers = profil?.haushalt?.personen ?? [];
   const m = profil?.mobilitaet ?? {};
   const abgeleitet = {

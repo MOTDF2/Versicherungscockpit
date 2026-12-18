@@ -1,6 +1,6 @@
 // Service Worker: App offline verfügbar. Netz zuerst, bei Ausfall Cache.
 // Nur eigene Dateien der App – Daten aus dem Datenordner laufen nie hierüber.
-const CACHE = "vc-app-v11";
+const CACHE = "vc-app-v12";
 const SHELL = ["./", "index.html", "css/app.css", "js/main.js", "manifest.webmanifest", "icons/icon-192.png", "icons/favicon-32.png"];
 
 self.addEventListener("install", (e) => {

@@ -24,7 +24,7 @@ import { ladeOfferten } from "./data/offerten.js";
 import { ladeFaelle } from "./data/fall.js";
 import { fristen, stufe } from "./data/fristen.js";
 
-export const APP_VERSION = "0.8.0";
+export const APP_VERSION = "0.9.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],

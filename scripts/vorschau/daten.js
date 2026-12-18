@@ -5,30 +5,39 @@ const q = (dokument, seite, ziffer, zitat) => ({ dokument, seite, ziffer, zitat 
 const d = (risiko, status, summe, selbstbehalt, quelle, extra = {}) => ({ risiko, status, summe, selbstbehalt, bedingungen: "", ausschluesse: "", quelle, sicherheit: quelle ? "sicher" : "unsicher", bestaetigt: !!quelle && extra.bestaetigt !== false, ...extra });
 const stand = { erstellt: "2026-11-20T10:00:00", geaendert: "2026-11-20T10:00:00", geaendertVon: "app" };
 
+/** Grundversicherung einer Person bzw. der Kinder. verlauf = Jahresprämien 2024–2026. */
+function grund(id, versicherer, policeNr, personen, monat, franchise, verlauf) {
+  const avb = `avb_2026-01-01_${id.split("-")[3]}.pdf`;
+  return { [`policen/${id}`]: {
+    schemaVersion: 1, id, status: "aktiv", ...stand,
+    versicherer: { name: versicherer, hotline: versicherer.startsWith("Kasse") ? "+41 00 000 10 00" : "+41 00 000 40 00", assistance24h: versicherer.startsWith("Kasse") ? "+41 00 000 10 09" : "+41 00 000 40 09" },
+    policeNr, versicherungsnehmer: personen[0].startsWith("Kind") ? "Mia Muster" : personen[0], versichertePersonen: personen,
+    beginn: "2026-01-01", ablauf: "2026-12-31", kuendigung: { regel: "kvg_grund" },
+    praemie: { total: monat, periode: "monatlich", zahlungsart: "LSV" }, praemienVerlauf: verlauf.map((total, i) => ({ jahr: 2024 + i, total })),
+    bausteine: [{ sparte: "kk_grund", praemie: Math.round(monat * 1200) / 100, details: { franchise, modell: "Hausarzt" }, deckungen: [
+      d("krankheit_ambulant", "gedeckt", null, franchise, q(avb, 4, "3.1", "Leistungen gemäss KVG nach Abzug von Franchise und Selbstbehalt")),
+      d("spital_allgemein_wohnkanton", "gedeckt", null, null, q(avb, 5, "3.4", "allgemeine Abteilung eines Listenspitals im Wohnkanton")),
+      d("unfall_heilungskosten", personen[0].startsWith("Kind") ? "gedeckt" : "nicht_gedeckt", null, null, q(avb, 2, "1.3", personen[0].startsWith("Kind") ? "Unfalldeckung eingeschlossen" : "Unfalldeckung sistiert (UVG über Arbeitgeber)")),
+      d("rettung_transport", "teilweise", 5000, null, q(avb, 7, "3.9", "50 % der Rettungskosten, höchstens CHF 5'000 pro Jahr")),
+    ] }],
+    dokumente: [{ datei: avb, typ: "avb", gueltigAb: "2026-01-01", seiten: 18, scan: false }],
+  } };
+}
+
 export function policen(hausrat) {
-  const kkAvb = "avb_2026-01-01_grund.pdf", kkzAvb = "avb_2026-01-01_zusatz.pdf", mfAvb = "avb_2025-04-01_mf.pdf", rsAvb = "avb_2025-07-01_rs.pdf";
+  const kkzAvb = "avb_2026-01-01_zusatz.pdf", mfAvb = "avb_2025-04-01_mf.pdf", rsAvb = "avb_2025-07-01_rs.pdf";
   return {
     "policen/2024-hausrat-musterversicherung-5678": hausrat,
-    "policen/2026-kk-grund-kasse-muster-1001": {
-      schemaVersion: 1, id: "2026-kk-grund-kasse-muster-1001", status: "aktiv", ...stand,
-      versicherer: { name: "Kasse Muster AG", hotline: "+41 00 000 10 00", assistance24h: "+41 00 000 10 09" },
-      policeNr: "KM-100.200", versicherungsnehmer: "Max Muster", versichertePersonen: ["Max Muster", "Mia Muster", "Kind 1", "Kind 2"],
-      beginn: "2026-01-01", ablauf: "2026-12-31", kuendigung: { regel: "kvg_grund" },
-      praemie: { total: 1180.6, periode: "monatlich", zahlungsart: "LSV" },
-      bausteine: [{ sparte: "kk_grund", praemie: 14167.2, details: { franchise: 2500, modell: "Hausarzt" }, deckungen: [
-        d("krankheit_ambulant", "gedeckt", null, 2500, q(kkAvb, 4, "3.1", "Leistungen gemäss KVG nach Abzug von Franchise und Selbstbehalt")),
-        d("spital_allgemein_wohnkanton", "gedeckt", null, null, q(kkAvb, 5, "3.4", "allgemeine Abteilung eines Listenspitals im Wohnkanton")),
-        d("unfall_heilungskosten", "nicht_gedeckt", null, null, q(kkAvb, 2, "1.3", "Unfalldeckung sistiert (UVG über Arbeitgeber)")),
-        d("rettung_transport", "teilweise", 5000, null, q(kkAvb, 7, "3.9", "50 % der Rettungskosten, höchstens CHF 5'000 pro Jahr")),
-      ] }],
-      dokumente: [{ datei: kkAvb, typ: "avb", gueltigAb: "2026-01-01", seiten: 18, scan: false }],
-    },
+    // Grundversicherung: je Person eine Police (zwei Kassen), Kinder gemeinsam – zeigt die zusammengefassten Spalten der Matrix.
+    ...grund("2026-kk-grund-max-1001", "Kasse Muster AG", "KM-100.200", ["Max Muster"], 452.3, 2500, [5010, 5290, 5427.6]),
+    ...grund("2026-kk-grund-mia-2001", "Gesundplus AG", "GP-55.100", ["Mia Muster"], 398.9, 1500, [4480, 4710, 4786.8]),
+    ...grund("2026-kk-grund-kinder-1003", "Kasse Muster AG", "KM-100.210", ["Kind 1", "Kind 2"], 210.4, 0, [2310, 2420, 2524.8]),
     "policen/2026-kk-zusatz-kasse-muster-1002": {
       schemaVersion: 1, id: "2026-kk-zusatz-kasse-muster-1002", status: "aktiv", ...stand,
       versicherer: { name: "Kasse Muster AG", hotline: "+41 00 000 10 00", assistance24h: "+41 00 000 10 09" },
       policeNr: "KM-100.201", versicherungsnehmer: "Max Muster", versichertePersonen: ["Max Muster", "Mia Muster"],
       beginn: "2022-01-01", kuendigung: { regel: "vvg_standard", vertraglicheFrist: "3 Monate" },
-      praemie: { total: 96.3, periode: "monatlich", zahlungsart: "LSV" },
+      praemie: { total: 96.3, periode: "monatlich", zahlungsart: "LSV" }, praemienVerlauf: [{ jahr: 2024, total: 1110 }, { jahr: 2025, total: 1132.8 }, { jahr: 2026, total: 1155.6 }],
       bausteine: [{ sparte: "kk_zusatz", praemie: 1155.6, details: {}, deckungen: [
         d("spital_allgemein_ganze_schweiz", "gedeckt", null, null, q(kkzAvb, 3, "2.1", "allgemeine Abteilung in der ganzen Schweiz")),
         d("heilungskosten_ausland", "gedeckt", null, null, q(kkzAvb, 6, "4.2", "Notfallbehandlungen im Ausland unbegrenzt")),
@@ -36,6 +45,19 @@ export function policen(hausrat) {
         d("zahnbehandlung", "unklar", null, null, null),
       ] }],
       dokumente: [{ datei: kkzAvb, typ: "avb", gueltigAb: "2026-01-01", seiten: 22, scan: false }],
+    },
+    "policen/2026-kk-zusatz-kinder-gesundplus-2002": {
+      schemaVersion: 1, id: "2026-kk-zusatz-kinder-gesundplus-2002", status: "aktiv", ...stand,
+      versicherer: { name: "Gesundplus AG", hotline: "+41 00 000 40 00", assistance24h: "+41 00 000 40 09" },
+      policeNr: "GP-55.120", versicherungsnehmer: "Mia Muster", versichertePersonen: ["Kind 1", "Kind 2"],
+      beginn: "2021-01-01", kuendigung: { regel: "vvg_standard", vertraglicheFrist: "3 Monate" },
+      praemie: { total: 38.5, periode: "monatlich", zahlungsart: "LSV" }, praemienVerlauf: [{ jahr: 2024, total: 444 }, { jahr: 2025, total: 444 }, { jahr: 2026, total: 462 }],
+      bausteine: [{ sparte: "kk_zusatz", praemie: 462, details: {}, deckungen: [
+        d("zahnbehandlung", "teilweise", 3000, null, q("avb_2026-01-01_gp-zusatz.pdf", 4, "3.2", "Zahnstellungskorrekturen 75 %, höchstens CHF 3'000")),
+        d("heilungskosten_ausland", "gedeckt", null, null, q("avb_2026-01-01_gp-zusatz.pdf", 6, "5.1", "Notfälle im Ausland unbegrenzt")),
+        d("rettung_transport", "teilweise", 10000, null, q("avb_2026-01-01_gp-zusatz.pdf", 6, "5.3", "Rettung bis CHF 10'000")),
+      ] }],
+      dokumente: [{ datei: "avb_2026-01-01_gp-zusatz.pdf", typ: "avb", gueltigAb: "2026-01-01", seiten: 20, scan: false }],
     },
     "policen/2025-auto-fahrsicher-3344": {
       schemaVersion: 1, id: "2025-auto-fahrsicher-3344", status: "aktiv", ...stand,

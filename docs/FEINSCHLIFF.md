@@ -10,6 +10,14 @@
 - **Notfallblatt:** Notrufnummern als 6 Kacheln mit grosser Nummer. Je Versicherer ein Block: links Name, Sparten mit Policen-Nr. und versicherte Vornamen (Krankenkasse), rechts die Nummern. Gleiche Nummern werden zusammengefasst (z. B. «Hotline / Schaden»). Sofortmassnahmen unverändert. `notfallInhalt` liefert jetzt `versicherer` statt `eintraege`.
 - Tests: 45.
 
+## App 0.9.0 – 18.12.2026
+
+- **Doppeldeckung je Person:** `risiko.X.anzahl` zählt jetzt, wie oft *dieselbe* Person gedeckt ist (`regeln.anzahlJePerson`). Policen ohne `versichertePersonen` gelten für den ganzen Haushalt. Mehrere Grundversicherungen für verschiedene Personen sind damit keine Doppeldeckung mehr. Neu `anzahlBausteine` = alle deckenden Bausteine. Die Prüfregeln nutzen nur `anzahl == 0`, bleiben also gleich.
+- **Deckungsmatrix:** Standard eine Spalte je Sparte; mehrere Policen derselben Sparte werden zusammengefasst (Kopf: Versicherer · Personen, Zelle: Status, «3 Policen» bzw. «versch.» bei unterschiedlichem Status, Details je Police im Dialog). Schalter «je Police eine Spalte» für die alte Ansicht. Filter «Versicherte Person» (zeigt deren Policen plus Haushaltspolicen).
+- **Prämien:** Zusatzspalte «Veränderung zum Vorjahr» je Jahr (z. B. +2.0 %, bei Lücken «seit JJJJ»); Titel mit versicherten Personen.
+- Vorschau: Grundversicherung je Person (zwei Kassen), Zusatz für Kinder, Prämienverlauf 2024–2026.
+- Tests: 47.
+
 ## Vorschau-Artefakt – 18.12.2026
 
 - Echte App mit synthetischen Beispieldaten als Claude-Artefakt «Versicherungs-Cockpit (Vorschau)», im Projekt sichtbar.

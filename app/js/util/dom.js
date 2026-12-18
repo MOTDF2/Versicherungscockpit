@@ -35,9 +35,11 @@ export function meldung(text, stufe = "info") {
 /** Balken als HTML-Zeilen; Breite per CSSOM (CSP-konform). */
 export function balken(zeilen, fmt = String) {
   const max = Math.max(1, ...zeilen.map((z) => z.wert));
-  return el("div", { className: "bars" }, ...zeilen.map((z) => {
+  const extra = zeilen.some((z) => "extra" in z);
+  return el("div", { className: "bars" + (extra ? " mit-extra" : "") }, ...zeilen.map((z) => {
     const b = el("span", { className: "bar" }); b.style.width = (100 * z.wert / max).toFixed(1) + "%";
-    return el("div", { className: "barrow" }, el("span", { className: "barlabel" }, z.label), el("span", { className: "bartrack" }, b), el("span", { className: "barval" }, fmt(z.wert)));
+    return el("div", { className: "barrow" }, el("span", { className: "barlabel" }, z.label), el("span", { className: "bartrack" }, b), el("span", { className: "barval" }, fmt(z.wert)),
+      extra ? el("span", { className: "barextra " + (z.extraKlasse ?? "") }, z.extra ?? "") : null);
   }));
 }
 

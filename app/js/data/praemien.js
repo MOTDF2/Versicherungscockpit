@@ -67,3 +67,11 @@ export function auszugCsv(a, spartenName = (x) => x) {
   z.push([a.jahr, "Total", "", "", "", a.total.toFixed(2), ""].map((x, i) => (i === 5 ? x : q(x))).join(";"));
   return "\ufeff" + z.join("\r\n") + "\r\n";
 }
+
+/** Veränderung zum Vorjahr (bzw. zum letzten erfassten Jahr davor) für die Zusatzspalte. */
+export function vorjahr(alt, neu) {
+  if (!alt || !alt.total) return { extra: "–", extraKlasse: "muted" };
+  const pz = Math.round(((neu.total - alt.total) / alt.total) * 1000) / 10;
+  const text = `${pz > 0 ? "+" : ""}${pz.toFixed(1)} %${neu.jahr - alt.jahr > 1 ? ` seit ${alt.jahr}` : ""}`;
+  return { extra: text, extraKlasse: pz > 0 ? "teurer" : pz < 0 ? "guenstiger" : "muted" };
+}

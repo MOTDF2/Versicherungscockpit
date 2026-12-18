@@ -13,7 +13,7 @@ import { pruefePolice } from "../app/js/data/schema.js";
 import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../app/js/data/police.js";
 import { sha256 } from "../app/js/util/hash.js";
 import { apply } from "../app/js/data/jsonlogic.js";
-import { kontext, auswerten, mitQuittierungen } from "../app/js/data/regeln.js";
+import { kontext, auswerten, mitQuittierungen, anzahlJePerson } from "../app/js/data/regeln.js";
 import { tokens, seiten, baueIndex, suche } from "../app/js/util/search.js";
 import { ladeIndex } from "../app/js/data/texte.js";
 import { kuendigung, fristen, spaetestensEingang, stufe, ics, naechstesDatum } from "../app/js/data/fristen.js";
@@ -23,7 +23,7 @@ import { PdfDokument, umbrechen, kodiere } from "../app/js/export/pdf.js";
 import { notfallblattPdf, notfallInhalt, ohneBetraege } from "../app/js/export/notfallblatt.js";
 import { uebersichtPdf } from "../app/js/export/uebersicht.js";
 import { exportieren, exportInhalte, DATEIEN } from "../app/js/export/export.js";
-import { verlauf, jahresauszug, auszugCsv, jahresPraemie } from "../app/js/data/praemien.js";
+import { verlauf, jahresauszug, auszugCsv, jahresPraemie, vorjahr } from "../app/js/data/praemien.js";
 import { jahrescheck, auftragJahrescheck } from "../app/js/data/jahrescheck.js";
 import { kuendigungsbrief, briefHinweise } from "../app/js/data/brief.js";
 import { backup } from "../app/js/data/backup.js";
@@ -606,6 +606,24 @@ await test("M14: Notfallblatt-Felder abwählbar", () => {
   assert.ok(!ohne.versicherer[0].policen.join(" ").includes("KK-123"), "ohne Policen-Nr.");
   assert.deepEqual(ohne.versicherer[0].nummern.map((x) => x[0]), ["Hotline"]);
   assert.equal(ohne.massnahmen.length, 0);
+});
+
+await test("Doppeldeckung je Person: Grundversicherungen verschiedener Personen sind nicht doppelt", () => {
+  const kk = (id, personen) => ({ ...structuredClone(kkPolice), id, versichertePersonen: personen, bausteine: [{ sparte: "kk_grund", deckungen: [{ risiko: "krankheit_ambulant", status: "gedeckt", sicherheit: "unsicher" }] }] });
+  const a = kk("a", ["Max Muster"]), b = kk("b", ["Mia Muster"]), c = kk("c", ["Max Muster", "Mia Muster"]), h = kk("h", []);
+  assert.equal(anzahlJePerson([a, b]), 1);
+  assert.equal(anzahlJePerson([a, b, c]), 2);
+  assert.equal(anzahlJePerson([a, h]), 2, "Haushaltspolice gilt für alle");
+  assert.equal(anzahlJePerson([h, h]), 2);
+  const ktx = kontext({ policen: [a, b], katalog: katalogStd });
+  assert.equal(ktx.risiko.krankheit_ambulant.anzahl, 1); assert.equal(ktx.risiko.krankheit_ambulant.anzahlBausteine, 2);
+  assert.ok(!auswerten(katalogStd, ktx).some((x) => x.bezug?.risiko === "krankheit_ambulant" && /fach gedeckt/.test(x.titel)));
+});
+
+await test("Prämien: Veränderung zum Vorjahr", () => {
+  assert.deepEqual(vorjahr({ jahr: 2025, total: 100 }, { jahr: 2026, total: 102 }), { extra: "+2.0 %", extraKlasse: "teurer" });
+  assert.equal(vorjahr({ jahr: 2023, total: 200 }, { jahr: 2026, total: 190 }).extra, "-5.0 % seit 2023");
+  assert.equal(vorjahr(null, { jahr: 2026, total: 1 }).extra, "–");
 });
 
 console.log(`\n${n} Tests bestanden`);
