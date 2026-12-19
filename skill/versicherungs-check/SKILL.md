@@ -129,11 +129,12 @@ Versicherungen/
 └─ _nicht-zugeordnet/
 ```
 
-`police.json`: Kopfdaten (versicherer, policeNr, beginn, ablauf, kuendigung, praemie) + `bausteine[]` (je `sparte`, `details`, `deckungen[]` mit `risiko`, `status`, `summe`, `selbstbehalt`, `quelle`, `sicherheit`, `bestaetigt`).
+`police.json`: Kopfdaten (versicherer mit `name` = voller Firmenname und `kurz` = Kurzform wie «KPT», «Sanitas», «Mobiliar» – bei bestehenden Policen ohne `kurz` ergänzen, policeNr, beginn, ablauf, kuendigung, praemie) + `bausteine[]` (je `sparte`, `details`, `deckungen[]` mit `risiko`, `status`, `summe`, `selbstbehalt`, `quelle`, `sicherheit`, `bestaetigt`).
 
 ## 6. Stil
 
 - Deutsch (Schweiz), «ss» statt «ß», CHF 1'234.50, Datum TT.MM.JJJJ
 - Stichpunkte, klare Zwischentitel, keine Floskeln
+- Versicherer immer in der Kurzform nennen (KPT, Sanitas, Mobiliar …), auch in Tabellen und Fundstellen; den vollen Firmennamen nur in Briefen und Kündigungen
 - Unsicherheiten ausdrücklich nennen; nie raten
 - Widersprüche zwischen Unterlagen melden und Lösungswege zeigen, bevor weitergearbeitet wird
