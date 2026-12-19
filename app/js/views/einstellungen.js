@@ -72,7 +72,7 @@ function backupAbschnitt(app) {
   ];
 }
 
-const EXPORT_TEXT = { notfallblatt: "Notfallblatt.pdf", uebersicht: "Uebersicht.pdf", fristenIcs: "Fristen.ics", uebersichtMitBetraegen: "Beträge in der Übersicht", auto: "automatisch 10 s nach jeder Änderung" };
+const EXPORT_TEXT = { notfallblatt: "Notfallblatt.pdf", uebersicht: "Uebersicht.pdf", fristenIcs: "Fristen.ics", lesekopie: "Versicherungen.html (Lesekopie fürs Handy)", uebersichtMitBetraegen: "Beträge in Übersicht und Lesekopie", auto: "automatisch 10 s nach jeder Änderung" };
 
 async function setzeExport(app, key, wert) {
   const e = (await readJson(app.host, "_system/einstellungen.json", null)) ?? structuredClone(EINSTELLUNGEN_STANDARD);

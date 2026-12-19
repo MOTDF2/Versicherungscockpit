@@ -18,5 +18,7 @@
     "sparten/rechtsschutz.json",
     "sparten/saeule_3a.json"
   ],
-  "lebensereignisse": "lebensereignisse.json"
+  "lebensereignisse": "lebensereignisse.json",
+  "lebensbereiche": "lebensbereiche.json",
+  "richtwerte": "richtwerte.json"
 }

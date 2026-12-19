@@ -23,6 +23,10 @@ import { PdfDokument, umbrechen, kodiere } from "../app/js/export/pdf.js";
 import { notfallblattPdf, notfallInhalt, ohneBetraege } from "../app/js/export/notfallblatt.js";
 import { uebersichtPdf } from "../app/js/export/uebersicht.js";
 import { exportieren, exportInhalte, DATEIEN } from "../app/js/export/export.js";
+import { lesekopieHtml } from "../app/js/export/lesekopie.js";
+import { kvgRegel, franchisen, kostenbeteiligung, vergleich, guenstigsteBereiche, schaetzePraemien, gruppeFuer, grundversicherungen } from "../app/js/data/franchise.js";
+import { personenZahl, richtwert, schaetzung, versicherungssumme, unterversicherung } from "../app/js/data/hausrat.js";
+import { bereichsAmpel, bereicheDesBefunds, ampelText } from "../app/js/data/lebensbereiche.js";
 import { verlauf, jahresauszug, auszugCsv, jahresPraemie, vorjahr } from "../app/js/data/praemien.js";
 import { jahrescheck, auftragJahrescheck } from "../app/js/data/jahrescheck.js";
 import { kuendigungsbrief, briefHinweise } from "../app/js/data/brief.js";
@@ -528,17 +532,17 @@ await test("M12: Übersicht mit/ohne Beträge", () => {
   assert.ok(!/CHF/.test(ohne));
 });
 
-await test("M12: Export schreibt nur die drei Dateien und nur bei Änderung", async () => {
+await test("M12: Export schreibt nur die Exportdateien und nur bei Änderung", async () => {
   const daten = createMockHost({}), exp = createMockHost({});
   const app = { host: daten, exportHost: exp, policen: [npolice], katalog: katalogStd, befunde: [], fristen: fristen({ policen: [npolice], katalog: katalogStd }), einstellungen: null };
   assert.deepEqual((await exportieren(app)).sort(), [...DATEIEN].sort());
   assert.deepEqual((await exp.readdir("")).map((e) => e.name).sort(), [...DATEIEN].sort());
   assert.deepEqual(await exportieren(app), []);
   app.policen = [{ ...npolice, versicherer: { ...npolice.versicherer, schadenHotline: "+41 00 000 00 77" } }];
-  assert.deepEqual(await exportieren(app), ["Notfallblatt.pdf"]);
+  assert.deepEqual(await exportieren(app), ["Notfallblatt.pdf", "Versicherungen.html"]);
   assert.ok(pdfText(await exp.readBytes("Notfallblatt.pdf")).includes("+41 00 000 00 77"));
   assert.ok((await daten.readText("_system/log.jsonl")).includes('"aktion":"export"'));
-  app.einstellungen = { export: { uebersicht: false, fristenIcs: false } };
+  app.einstellungen = { export: { uebersicht: false, fristenIcs: false, lesekopie: false } };
   assert.deepEqual(Object.keys(exportInhalte(app)), ["Notfallblatt.pdf"]);
 });
 
@@ -632,6 +636,95 @@ await test("Versicherer: Kurzform", async () => {
     ["CSS Kranken-Versicherung AG", "CSS"], ["Allianz Suisse Versicherungs-Gesellschaft AG", "Allianz"], ["ÖKK Kranken- und Unfallversicherungen AG", "ÖKK"], ["AG", "AG"]]) assert.equal(kurzname({ name: n }), k, n);
   assert.equal(kurzname({ name: "Helsana Versicherungen AG", kurz: "Helsana Zusatz" }), "Helsana Zusatz");
   assert.equal(kurzname({}), null); assert.equal(kurzname(null), null);
+});
+
+// ---------- 0.10.0: Rechner, Deckungs-Ampel, Lesekopie ----------
+await test("Franchise: Kostenbeteiligung, Vergleich, günstigste Bereiche", () => {
+  const r = kvgRegel(katalogStd);
+  assert.ok(r && r.quellen.length && r.stand, "Regel mit Quelle und Stand");
+  assert.deepEqual(franchisen(r, "erwachsene"), [300, 500, 1000, 1500, 2000, 2500]);
+  assert.deepEqual(franchisen(r, "kinder"), [0, 100, 200, 300, 400, 500, 600]);
+  assert.equal(kostenbeteiligung(0, 300, r, "erwachsene"), 0);
+  assert.equal(kostenbeteiligung(200, 300, r, "erwachsene"), 200);
+  assert.equal(kostenbeteiligung(1300, 300, r, "erwachsene"), 400);
+  assert.equal(kostenbeteiligung(50000, 2500, r, "erwachsene"), 3200, "Selbstbehalt höchstens 700");
+  assert.equal(kostenbeteiligung(50000, 600, r, "kinder"), 950, "Kinder höchstens 350");
+  const opt = [{ franchise: 300, praemieMonat: 400 }, { franchise: 2500, praemieMonat: 300 }, { franchise: 1000, praemieMonat: null }];
+  const v = vergleich(opt, 0, r, "erwachsene");
+  assert.equal(v.length, 2);
+  assert.equal(v.find((x) => x.guenstigste).franchise, 2500);
+  assert.equal(v.find((x) => x.franchise === 300).mehr, 1200);
+  const b = guenstigsteBereiche(opt, r, "erwachsene");
+  // 2500 kostet 1200 weniger Prämie: 300er lohnt sich erst, wenn Kostenbeteiligung-Differenz > 1200 → ab Kosten 1500 (Diff = min(k,2500)+… − (300+…))
+  assert.equal(b[0].franchise, 2500); assert.equal(b[0].von, 0);
+  assert.equal(b[b.length - 1].franchise, 300); assert.equal(b[b.length - 1].bis, null);
+  const s = schaetzePraemien(r, "erwachsene", 2500, 300);
+  assert.equal(s.find((x) => x.franchise === 300).praemieMonat, 428.33, "0.7 × 2200 / 12 = 128.33 mehr");
+  assert.equal(s.find((x) => x.franchise === 2500).praemieMonat, 300);
+  assert.equal(gruppeFuer({ geburtsjahr: 2010 }, r, 2026), "kinder");
+  assert.equal(gruppeFuer({ geburtsjahr: 2007 }, r, 2026), "erwachsene");
+  assert.equal(gruppeFuer({ rolle: "kind" }, r, 2026), "kinder");
+  const gv = grundversicherungen([kkPolice]);
+  assert.equal(gv.length, 1); assert.ok(gv[0].praemieMonat > 0);
+});
+
+await test("Hausrat-Rechner: Richtwert, Personen, Standard, Reserve, Unterversicherung", () => {
+  const t = katalogStd.richtwerte.hausrat;
+  assert.ok(t.quelle?.url && t.stand, "Richtwerte mit Quelle und Stand");
+  for (const z of t.zeilen) assert.ok(z.werte.length <= t.personenSpalten.length && z.werte.every((w, i) => !i || w > z.werte[i - 1]), `Zeile ${z.zimmer} aufsteigend`);
+  assert.deepEqual(personenZahl({ haushalt: { personen: [{ rolle: "ich" }, { rolle: "partner" }, { rolle: "kind", geburtsjahr: 2018 }, { rolle: "kind", geburtsjahr: 2008 }] } }, t, 2026), { personen: 3.5, unsicher: 0 });
+  assert.deepEqual(personenZahl({ haushalt: { personen: [{ rolle: "ich" }, { rolle: "kind" }] } }, t, 2026), { personen: 1.5, unsicher: 1 });
+  assert.equal(personenZahl(null, t, 2026).personen, 1);
+  assert.equal(richtwert(t, 3, 2).wert, 79000);
+  assert.equal(richtwert(t, 4, 4.5).wert, 130000);
+  const k = richtwert(t, 1, 4); assert.equal(k.wert, 43000); assert.ok(k.gekappt);
+  assert.equal(richtwert(t, 8, 6).wert, 182000, "mehr als 6 Zimmer = EFH-Zeile");
+  const s = schaetzung(t, { zimmer: 3, personen: 2, standard: "gehoben", zusatz: { elektronik: 5000, schmuck: "" } });
+  assert.equal(s.basis, 102700); assert.equal(s.zusatz, 5000); assert.equal(s.reserve, 10770); assert.equal(s.total, 119000);
+  assert.equal(versicherungssumme([npolice]), 80000);
+  assert.equal(versicherungssumme([kkPolice]), null);
+  const u = unterversicherung(100000, 80000, 40000);
+  assert.equal(u.entschaedigung, 32000); assert.equal(u.fehlbetrag, 20000);
+  assert.equal(unterversicherung(100000, 120000).quote, 1);
+});
+
+await test("Deckungs-Ampel je Lebensbereich", () => {
+  assert.ok(katalogStd.lebensbereiche.length >= 6);
+  assert.deepEqual(katalogStd.warnungen.filter((w) => w.startsWith("Lebensbereich")), []);
+  const befunde = [
+    { stufe: "rot", titel: "PHV fehlt", bezug: { risiko: "haftpflicht_privat" } },
+    { stufe: "gelb", titel: "Hausrat unsicher", bezug: { policeId: npolice.id } },
+    { stufe: "rot", titel: "quittiert", bezug: { risiko: "heilungskosten_ausland" }, quittiert: { am: "2026-12-19" } },
+    { stufe: "blau", titel: "Info", bezug: { policeId: kkPolice.id } },
+  ];
+  assert.deepEqual(bereicheDesBefunds(befunde[0], katalogStd, [npolice]), ["wohnen"]);
+  const a = bereichsAmpel(katalogStd, [npolice, kkPolice], befunde);
+  const by = Object.fromEntries(a.map((x) => [x.id, x]));
+  assert.equal(by.wohnen.stufe, "rot"); assert.equal(by.wohnen.zaehl.gelb, 1);
+  assert.equal(ampelText(by.wohnen), "1 Lücke, 1 zu klären");
+  assert.equal(by.gesundheit.stufe, "gruen", "quittierte und Info-Befunde färben nicht");
+  assert.equal(by.mobilitaet.stufe, "leer"); assert.equal(ampelText(by.mobilitaet), "keine Police erfasst");
+  // eigene Sparte ordnet sich selbst zu
+  const kat = { ...katalogStd, sparten: [...katalogStd.sparten, { id: "tier", name: "Tierversicherung", lebensbereich: "vorsorge" }] };
+  const tier = { ...structuredClone(npolice), id: "tier-1", bausteine: [{ sparte: "tier", deckungen: [] }] };
+  assert.equal(bereichsAmpel(kat, [tier], []).find((x) => x.id === "vorsorge").stufe, "gruen");
+});
+
+await test("Lesekopie: statisch, escaped, mit Fundstellen, ohne Beträge abschaltbar", () => {
+  const boese = { ...structuredClone(npolice), versicherer: { ...npolice.versicherer, name: "<script>alert(1)</script> AG", kurz: "<img src=x onerror=1>" } };
+  const f = fristen({ policen: [boese, kkPolice], katalog: katalogStd, heute: "2026-12-17" });
+  const html = lesekopieHtml({ policen: [boese, kkPolice], katalog: katalogStd, fristen: f, befunde: [{ stufe: "rot", titel: "Testbefund <b>" }], heute: "2026-12-17" });
+  assert.ok(html.startsWith("<!DOCTYPE html>"));
+  assert.ok(!html.includes("<script") && !html.includes("<img") && !html.includes("<b>\n") && !html.includes("Testbefund <b>"), "keine Markup-Injektion");
+  assert.ok(html.includes("&lt;script&gt;") || html.includes("&lt;img"), "Werte escaped");
+  assert.ok(!/<(link|script|img|iframe)\b/.test(html), "keine externen Inhalte");
+  assert.ok(html.includes("default-src 'none'"));
+  assert.ok(html.includes("Stand 17.12.2026"));
+  assert.ok(html.includes("Versichert sind Feuer"), "Zitat der Fundstelle");
+  assert.ok(html.includes("CHF"));
+  assert.ok(html.includes("Testbefund &lt;b&gt;"));
+  const ohne = lesekopieHtml({ policen: [boese, kkPolice], katalog: katalogStd, fristen: f, mitBetraegen: false, heute: "2026-12-17" });
+  assert.ok(!/CHF\s*\d/.test(ohne), "keine Beträge");
 });
 
 console.log(`\n${n} Tests bestanden`);

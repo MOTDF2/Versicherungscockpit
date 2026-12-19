@@ -19,12 +19,13 @@ import * as offerten from "./views/offerten.js";
 import * as fristenView from "./views/fristen.js";
 import * as praemien from "./views/praemien.js";
 import * as jahrescheckView from "./views/jahrescheck.js";
+import * as rechner from "./views/rechner.js";
 import { avbChecks } from "./data/avb.js";
 import { ladeOfferten } from "./data/offerten.js";
 import { ladeFaelle } from "./data/fall.js";
 import { fristen, stufe } from "./data/fristen.js";
 
-export const APP_VERSION = "0.9.1";
+export const APP_VERSION = "0.10.0";
 
 const VIEWS = [
   ["cockpit", "Cockpit", cockpit],
@@ -37,6 +38,7 @@ const VIEWS = [
   ["offerten", "Offerten", offerten],
   ["fristen", "Fristen", fristenView],
   ["praemien", "Prämien", praemien],
+  ["rechner", "Rechner", rechner],
   ["jahrescheck", "Jahrescheck", jahrescheckView],
   ["einstellungen", "Einstellungen", einstellungen],
   ["einrichten", "Einrichten", einrichten],

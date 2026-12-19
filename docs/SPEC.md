@@ -156,6 +156,7 @@ Jedes Modul: Zweck · Funktionen · Claude · Abnahme.
     - allgemeine Notrufnummern 112, 117, 118, 144, 1414 (Rega), 145 (Tox Info Suisse)
     - **keine Beträge** (keine Prämien, Summen, Selbstbehalte), keine AHV-Nr., keine Adressen, keine Geburtsdaten
   - `Uebersicht.pdf`: Policen, Prämien, Kündigungstermine, offene Befunde (ohne Dokumenttexte); Beträge abschaltbar (`einstellungen.export.uebersichtMitBetraegen`)
+  - `Versicherungen.html` (ab 0.10.0): Lesekopie fürs Handy, statisch ohne Skripte; Notfall, Policen mit Deckungen und Fundstellen, Fristen, Befunde; abschaltbar (`einstellungen.export.lesekopie`), Beträge wie Übersicht
   - `Fristen.ics`: alle Fristen als Kalendereinträge
 - Schreiben atomar (`createWritable` ersetzt erst bei `close()`), damit OneDrive nie eine halbe Datei synchronisiert
 - Keine anderen Dateien in den Exportordner schreiben

@@ -139,6 +139,63 @@
       "verifizieren": true
     }
   ],
+  "kostenbeteiligung": [
+    {
+      "id": "kvg_kostenbeteiligung",
+      "titel": "Kostenbeteiligung Grundversicherung (KVG)",
+      "erwachsene": {
+        "ordentlicheFranchise": 300,
+        "wahlfranchisen": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500
+        ],
+        "selbstbehaltProzent": 10,
+        "selbstbehaltMax": 700
+      },
+      "kinder": {
+        "ordentlicheFranchise": 0,
+        "wahlfranchisen": [
+          100,
+          200,
+          300,
+          400,
+          500,
+          600
+        ],
+        "selbstbehaltProzent": 10,
+        "selbstbehaltMax": 350
+      },
+      "kindBisAlter": 18,
+      "rabattMaxProzent": 70,
+      "spitalbeitragTag": 15,
+      "hinweise": [
+        "Wahlfranchise: höchstens 70 % Rabatt auf das zusätzlich übernommene Risiko (BAG).",
+        "Franchise wechseln nur auf Beginn eines Kalenderjahres (BAG).",
+        "Junge Erwachsene (19–25 Jahre): Versicherer können andere Franchisen anbieten (BAG).",
+        "Spitalbeitrag CHF 15 pro Tag (nicht für Kinder, junge Erwachsene in Ausbildung bis 25 und bei Mutterschaft) – im Rechner nicht berücksichtigt.",
+        "Bei Mutterschaftsleistungen keine Kostenbeteiligung."
+      ],
+      "quellen": [
+        {
+          "titel": "BAG – Krankenversicherung: Wahlfranchisen",
+          "url": "https://www.bag.admin.ch/de/krankenversicherung-wahlfranchisen"
+        },
+        {
+          "titel": "BAG – FAQ Kostenbeteiligung (2022)",
+          "url": "https://www.bag.admin.ch/dam/bag/de/dokumente/kuv-aufsicht/krankenversicherung/faq-kostenbeteiligung.pdf.download.pdf/faq-kostenbeteiligung-d-2022.pdf"
+        },
+        {
+          "titel": "ch.ch – Prämien der Krankenkasse",
+          "url": "https://www.ch.ch/de/pramien-krankenkasse"
+        }
+      ],
+      "stand": "2026-12",
+      "verifizieren": false
+    }
+  ],
   "befundStufen": {
     "rot": "Lücke oder Pflicht verletzt – handeln",
     "orange": "Doppeldeckung oder Sparpotenzial – prüfen",

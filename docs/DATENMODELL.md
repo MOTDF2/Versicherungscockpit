@@ -235,7 +235,8 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
 {
   "schemaVersion": 1,
   "haushalt": { "personen": [ { "name": "…", "rolle": "ich|partner|kind", "geburtsjahr": null } ] },
-  "wohnen": { "art": "miete|eigentum", "kanton": "", "hausratNeuwertChf": null },
+  "wohnen": { "art": "miete|eigentum", "kanton": "", "hausratNeuwertChf": null,
+              "hausratRechner": { "zimmer": 3.5, "personen": null, "standard": "mittel", "zusatz": { "elektronik": 5000 }, "reserveProzent": 10, "am": "2026-12-19" } },
   "erwerb": { "status": "angestellt|selbstaendig|ohne|pensioniert", "uvgNichtberufsunfall": true, "kollektivTaggeld": null },
   "mobilitaet": { "autos": 1, "motorraeder": 0, "velos": 2, "eBikes": 0, "fremdeFahrzeugeLenken": false },
   "reisen": { "proJahr": 2, "ausserhalbEuropa": true },

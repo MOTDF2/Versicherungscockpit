@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "stand": "2026-12",
+  "hinweis": "Richtwerte für Rechner der App. Mit Quelle und Stand; verifizieren:true = vor der Nutzung mit der Quelle abgleichen.",
+  "hausrat": {
+    "titel": "Basishausrat nach Zimmern und Personen (mittlerer Einrichtungsstandard), Neuwert in CHF",
+    "personenSpalten": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      3.5,
+      4,
+      4.5,
+      5,
+      5.5,
+      6
+    ],
+    "kindHalbBisAlter": 13,
+    "zeilen": [
+      {
+        "zimmer": 1,
+        "werte": [
+          37000,
+          43000
+        ]
+      },
+      {
+        "zimmer": 1.5,
+        "werte": [
+          43000,
+          51000,
+          57000
+        ]
+      },
+      {
+        "zimmer": 2,
+        "werte": [
+          51000,
+          57000,
+          64000,
+          70000
+        ]
+      },
+      {
+        "zimmer": 2.5,
+        "werte": [
+          57000,
+          64000,
+          70000,
+          77000,
+          85000
+        ]
+      },
+      {
+        "zimmer": 3,
+        "werte": [
+          65000,
+          74000,
+          79000,
+          87000,
+          94000,
+          100000
+        ]
+      },
+      {
+        "zimmer": 3.5,
+        "werte": [
+          75000,
+          80000,
+          88000,
+          95000,
+          101000,
+          108000,
+          116000
+        ]
+      },
+      {
+        "zimmer": 4,
+        "werte": [
+          80000,
+          88000,
+          95000,
+          101000,
+          108000,
+          116000,
+          121000,
+          130000
+        ]
+      },
+      {
+        "zimmer": 4.5,
+        "werte": [
+          89000,
+          96000,
+          103000,
+          109000,
+          117000,
+          122000,
+          131000,
+          136000,
+          144000
+        ]
+      },
+      {
+        "zimmer": 5,
+        "werte": [
+          98000,
+          105000,
+          111000,
+          118000,
+          124000,
+          132000,
+          138000,
+          145000,
+          152000,
+          158000
+        ]
+      },
+      {
+        "zimmer": 5.5,
+        "werte": [
+          105000,
+          111000,
+          118000,
+          124000,
+          132000,
+          138000,
+          145000,
+          152000,
+          158000,
+          165000,
+          173000
+        ]
+      },
+      {
+        "zimmer": 6,
+        "label": "6 und mehr Zimmer / Einfamilienhaus",
+        "werte": [
+          111000,
+          118000,
+          124000,
+          132000,
+          138000,
+          145000,
+          152000,
+          158000,
+          165000,
+          173000,
+          182000
+        ]
+      }
+    ],
+    "standard": [
+      {
+        "id": "einfach",
+        "name": "einfach",
+        "faktor": 0.7
+      },
+      {
+        "id": "mittel",
+        "name": "mittel",
+        "faktor": 1
+      },
+      {
+        "id": "gehoben",
+        "name": "gehoben",
+        "faktor": 1.3
+      }
+    ],
+    "zusatzposten": [
+      {
+        "id": "hobby",
+        "name": "Hobby und Freizeit (Sportgeräte, Velos, Instrumente)"
+      },
+      {
+        "id": "elektronik",
+        "name": "Elektronik (Computer, TV, Handys)"
+      },
+      {
+        "id": "sammlungen",
+        "name": "Sammlungen, Kunst, Wertgegenstände"
+      },
+      {
+        "id": "schmuck",
+        "name": "Schmuck und Uhren"
+      },
+      {
+        "id": "sonstiges",
+        "name": "Sonstiges"
+      }
+    ],
+    "reserveProzent": 10,
+    "hinweise": [
+      "Kinder unter 14 Jahren zählen als ½ Person.",
+      "Mofas sind separat zu versichern.",
+      "Richtwerte eines Versicherers – der eigene Hausrat kann deutlich abweichen. Bei Zweifel Inventar erstellen."
+    ],
+    "quelle": {
+      "titel": "Baloise – Ermittlung der Versicherungssumme für den Hausrat (Formular 140.1173d 3.23)",
+      "url": "https://baloise.ch/dam/jcr:d4813f6c-9ef6-459b-8fa5-c95402463a13/Ermittlung%20der%20VS%20f%C3%BCr%20den%20Hausrat_d.pdf"
+    },
+    "stand": "2023-03 (Formular), abgerufen 19.12.2026",
+    "verifizieren": true
+  }
+}

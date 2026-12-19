@@ -212,3 +212,10 @@ table.fristen .warn{color:var(--orange);font-weight:600}
 .barextra{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
 @media(max-width:760px){.bars.mit-extra .barrow{grid-template-columns:minmax(0,5em) minmax(0,1fr) 6.5em 5.5em}}
 .row.filters label.check{align-self:flex-end;min-height:44px}
+/* 0.10.0: Deckungs-Ampel je Lebensbereich, Rechner */
+.stufe-gruen{border-left-color:var(--ok)}.stufe-leer{border-left-color:var(--line)}
+.ampelzeile.bereiche{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.ampelzeile.bereiche b{font-size:16px;font-weight:600}
+.ampelkachel.stufe-leer span{font-style:italic}
+tr.bestwert td{background:light-dark(#e6f4ec,#132a1d)}
+table.eingabe input{max-width:160px}

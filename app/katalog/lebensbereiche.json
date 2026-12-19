@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "stand": "2026-12",
+  "hinweis": "Lebensbereiche für die Deckungs-Ampel im Cockpit. Zuordnung über Risikogruppen (risiken.json) und Sparten. Eine eigene Sparte kann sich mit \"lebensbereich\": \"<id>\" selbst zuordnen.",
+  "bereiche": [
+    {
+      "id": "gesundheit",
+      "name": "Gesundheit",
+      "gruppen": [
+        "Gesundheit"
+      ],
+      "sparten": [
+        "kk_grund",
+        "kk_zusatz"
+      ]
+    },
+    {
+      "id": "wohnen",
+      "name": "Wohnen und Haftpflicht",
+      "gruppen": [
+        "Sachen",
+        "Haftpflicht"
+      ],
+      "sparten": [
+        "hausrat",
+        "privathaftpflicht"
+      ]
+    },
+    {
+      "id": "mobilitaet",
+      "name": "Mobilität",
+      "gruppen": [
+        "Fahrzeug"
+      ],
+      "sparten": [
+        "motorfahrzeug"
+      ]
+    },
+    {
+      "id": "recht",
+      "name": "Recht und Online",
+      "gruppen": [
+        "Recht",
+        "Cyber"
+      ],
+      "sparten": [
+        "rechtsschutz",
+        "cyber"
+      ]
+    },
+    {
+      "id": "reisen",
+      "name": "Reisen",
+      "gruppen": [
+        "Reise"
+      ],
+      "sparten": [
+        "karten_mitgliedschaften",
+        "reise"
+      ]
+    },
+    {
+      "id": "vorsorge",
+      "name": "Einkommen und Vorsorge",
+      "gruppen": [
+        "Einkommen und Vorsorge"
+      ],
+      "sparten": [
+        "leben",
+        "saeule_3a",
+        "arbeitgeber_kollektiv"
+      ]
+    }
+  ]
+}

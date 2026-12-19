@@ -9,7 +9,9 @@ const EIG = "_system/katalog/eigene";
 export async function ladeStandard(laden) {
   const kat = await laden("katalog/katalog.json");
   const sparten = await Promise.all(kat.sparten.map((f) => laden("katalog/" + f)));
-  return { stand: kat.stand, sparten, risiken: await laden("katalog/" + kat.risiken), regeln: await laden("katalog/" + kat.regeln), vorlage: await laden("katalog/" + kat.vorlage), lebensereignisse: kat.lebensereignisse ? await laden("katalog/" + kat.lebensereignisse) : { ereignisse: [] } };
+  return { stand: kat.stand, sparten, risiken: await laden("katalog/" + kat.risiken), regeln: await laden("katalog/" + kat.regeln), vorlage: await laden("katalog/" + kat.vorlage), lebensereignisse: kat.lebensereignisse ? await laden("katalog/" + kat.lebensereignisse) : { ereignisse: [] },
+    lebensbereiche: kat.lebensbereiche ? await laden("katalog/" + kat.lebensbereiche) : { bereiche: [] },
+    richtwerte: kat.richtwerte ? await laden("katalog/" + kat.richtwerte) : {} };
 }
 
 /** Kopie nach _system/katalog/standard/ (jede neue App-Version). eigene/ wird nie angefasst. */
@@ -23,6 +25,8 @@ export async function kopiereStandard(host, std, appVersion) {
   await host.writeText(`${STD}/regeln.json`, JSON.stringify(std.regeln, null, 2) + "\n");
   await host.writeText(`${STD}/_vorlage.json`, JSON.stringify(std.vorlage, null, 2) + "\n");
   await host.writeText(`${STD}/lebensereignisse.json`, JSON.stringify(std.lebensereignisse, null, 2) + "\n");
+  if (std.lebensbereiche) await host.writeText(`${STD}/lebensbereiche.json`, JSON.stringify(std.lebensbereiche, null, 2) + "\n");
+  if (std.richtwerte) await host.writeText(`${STD}/richtwerte.json`, JSON.stringify(std.richtwerte, null, 2) + "\n");
   await host.writeText(marke, appVersion + "\n");
   await log(host, "app", "katalog.standard.aktualisiert", STD, `Version ${appVersion}`);
   return true;
@@ -30,7 +34,7 @@ export async function kopiereStandard(host, std, appVersion) {
 
 /** Eigene Sparten, Risiken und Regeln aus dem Datenordner lesen. */
 export async function ladeEigene(host) {
-  const eigene = { sparten: [], risiken: [], regeln: { kuendigung: [], fristen: [], pruefung: [] }, lebensereignisse: [], fehler: [] };
+  const eigene = { sparten: [], risiken: [], regeln: { kuendigung: [], fristen: [], pruefung: [] }, lebensereignisse: [], lebensbereiche: [], fehler: [] };
   if (await host.exists(`${EIG}/sparten`)) {
     for (const e of await host.readdir(`${EIG}/sparten`)) {
       if (!e.isFile || !e.name.endsWith(".json") || e.name.startsWith("_")) continue;
@@ -40,6 +44,8 @@ export async function ladeEigene(host) {
   }
   try { eigene.lebensereignisse = (await readJson(host, `${EIG}/lebensereignisse.json`, { ereignisse: [] })).ereignisse ?? []; }
   catch (err) { eigene.fehler.push({ datei: "lebensereignisse.json", text: err.message }); }
+  try { eigene.lebensbereiche = (await readJson(host, `${EIG}/lebensbereiche.json`, { bereiche: [] })).bereiche ?? []; }
+  catch (err) { eigene.fehler.push({ datei: "lebensbereiche.json", text: err.message }); }
   try { eigene.risiken = (await readJson(host, `${EIG}/risiken.json`, { risiken: [] })).risiken ?? []; }
   catch (err) { eigene.fehler.push({ datei: "risiken.json", text: err.message }); }
   try { const r = await readJson(host, `${EIG}/regeln.json`, {}); for (const k of Object.keys(eigene.regeln)) eigene.regeln[k] = r[k] ?? []; }
@@ -60,7 +66,8 @@ export function merge(std, eigene) {
   const regeln = { ...std.regeln };
   for (const k of ["kuendigung", "fristen", "pruefung"]) regeln[k] = mergeListe(std.regeln[k], eigene.regeln[k]);
   const lebensereignisse = mergeListe(std.lebensereignisse?.ereignisse ?? [], eigene.lebensereignisse ?? []);
-  const k = { stand: std.stand, gruppen: std.risiken.gruppen, sparten, risiken, regeln, lebensereignisse, vorlage: std.vorlage, fehler: eigene.fehler ?? [] };
+  const lebensbereiche = mergeListe(std.lebensbereiche?.bereiche ?? [], eigene.lebensbereiche ?? []);
+  const k = { stand: std.stand, gruppen: std.risiken.gruppen, sparten, risiken, regeln, lebensereignisse, lebensbereiche, richtwerte: std.richtwerte ?? {}, vorlage: std.vorlage, fehler: eigene.fehler ?? [] };
   k.warnungen = pruefeKatalog(k);
   return k;
 }
@@ -107,6 +114,8 @@ export function pruefeKatalog(k) {
       for (const v of vars(a)) if (!immerDa(v) && !text.includes(`{"!!":{"var":"${v}"}}`)) w.push(`Regel ${r.id}: Vergleich mit ${v} ohne !!-Absicherung`);
     }
   }
+  const gruppen = new Set(k.risiken.map((r) => r.gruppe));
+  for (const b of k.lebensbereiche ?? []) for (const g of b.gruppen ?? []) if (!gruppen.has(g)) w.push(`Lebensbereich ${b.id}: unbekannte Risikogruppe ${g}`);
   const regelIds = new Set(k.regeln.pruefung.map((r) => r.id));
   for (const e of k.lebensereignisse ?? []) for (const p of e.punkte ?? []) if (p.regel && !regelIds.has(p.regel)) w.push(`Lebensereignis ${e.id}: unbekannte Regel ${p.regel}`);
   return w;

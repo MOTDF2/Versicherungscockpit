@@ -5,6 +5,7 @@ import { kennzahlen } from "../data/kennzahlen.js";
 import { spartenName } from "../main.js";
 import { ampel, befundEintrag } from "./befund.js";
 import { kurzname } from "../util/versicherer.js";
+import { bereichsAmpel, ampelText } from "../data/lebensbereiche.js";
 
 export async function render(app) {
   const k = kennzahlen(app.policen);
@@ -21,6 +22,11 @@ export async function render(app) {
       el("div", { className: "kpi" }, el("span", {}, "Fristen in 90 Tagen"), el("strong", {}, String(k.naechste.length))),
       el("div", { className: "kpi" }, el("span", {}, "Neu im Eingang"), el("strong", {}, String(app.eingang.length)))),
   ];
+  const bereiche = bereichsAmpel(app.katalog, app.policen, app.befunde);
+  if (bereiche.length) out.push(el("h2", {}, "Deckung je Lebensbereich"),
+    el("div", { className: "ampelzeile bereiche" }, ...bereiche.map((a) => el("a", {
+      href: "#luecken", className: `ampelkachel stufe-${a.stufe}`, title: a.stufe === "gruen" ? "Keine offenen Befunde – heisst nicht, dass alles gedeckt ist." : "Befunde dieses Bereichs zeigen",
+      onclick: () => sessionStorage.setItem("vc-bereich", a.id) }, el("b", {}, a.name), el("span", {}, ampelText(a))))));
   if (app.policenFehler.length) out.push(el("div", { className: "box box-rot" }, "Nicht lesbar: ", app.policenFehler.map((f) => `${f.datei} (${f.text})`).join("; ")));
 
   out.push(el("h2", {}, "Prämie je Sparte"), k.jeSparte.length ? balken(k.jeSparte.map((x) => ({ label: spartenName(x.sparte), wert: x.wert })), (v) => chf(v, { dezimal: false })) : el("p", { className: "muted" }, "Keine Prämien erfasst."));

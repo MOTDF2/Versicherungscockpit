@@ -6,6 +6,7 @@ import { PROFIL_STANDARD } from "../data/ordner.js";
 import { datenNeuLaden, route, spartenName } from "../main.js";
 import { befundListe, zurPolice } from "./befund.js";
 import { kurzname } from "../util/versicherer.js";
+import { bereicheDesBefunds } from "../data/lebensbereiche.js";
 
 let ereignis = "";
 
@@ -45,7 +46,8 @@ function profilFormular(app) {
     el("fieldset", {}, el("legend", {}, "Wohnen"),
       feld("Wohnform", auswahl("w-art", w.art, [["", "–"], ["miete", "Miete"], ["eigentum", "Eigentum"]])),
       feld("Kanton", inputText("w-kanton", w.kanton, "z. B. ZH")),
-      feld("Neuwert Hausrat geschätzt (CHF)", inputZahl("w-neuwert", w.hausratNeuwertChf))),
+      feld("Neuwert Hausrat geschätzt (CHF)", inputZahl("w-neuwert", w.hausratNeuwertChf)),
+      el("p", { className: "muted" }, el("a", { href: "#rechner" }, "Neuwert mit dem Hausrat-Rechner schätzen"))),
     el("fieldset", {}, el("legend", {}, "Erwerb"),
       feld("Status", auswahl("e-status", e.status, [["", "–"], ["angestellt", "angestellt"], ["selbstaendig", "selbständig"], ["ohne", "ohne Erwerb"], ["pensioniert", "pensioniert"]])),
       feld("UVG-Nichtberufsunfall über Arbeitgeber (ab 8 Std./Woche)", auswahl("e-uvg", JN(e.uvgNichtberufsunfall), JN_OPT)),
@@ -104,11 +106,16 @@ function lebensereignisCheck(app) {
 
 export async function render(app) {
   const profilLeer = !app.profil?.haushalt?.personen?.length;
+  // Filter aus der Deckungs-Ampel im Cockpit (nur für diesen Aufruf)
+  const bereichId = sessionStorage.getItem("vc-bereich"); sessionStorage.removeItem("vc-bereich");
+  const bereich = bereichId ? app.katalog.lebensbereiche?.find((b) => b.id === bereichId) : null;
+  const befunde = bereich ? app.befunde.filter((b) => bereicheDesBefunds(b, app.katalog, app.policen).includes(bereich.id)) : app.befunde;
   return [
     el("h1", {}, `${app.befunde.filter((b) => !b.quittiert && b.stufe === "rot").length} Lücken, ${app.befunde.filter((b) => !b.quittiert).length} offene Befunde`),
     profilLeer ? el("div", { className: "box" }, "Das Profil ist noch leer – Lücken lassen sich erst nach dem Ausfüllen unten zuverlässig erkennen.") : null,
-    el("h2", {}, "Befunde"),
-    befundListe(app.befunde, { leer: "Keine offenen Befunde." }),
+    el("h2", {}, bereich ? `Befunde: ${bereich.name}` : "Befunde"),
+    bereich ? el("p", {}, el("a", { href: "#luecken", onclick: (e) => { e.preventDefault(); route(); } }, "alle Befunde zeigen")) : null,
+    befundListe(befunde, { leer: bereich ? "Keine offenen Befunde in diesem Bereich." : "Keine offenen Befunde." }),
     el("h2", { id: "profil" }, "Profil"),
     el("p", { className: "muted" }, "Grundlage für die Lückenanalyse. Bleibt im Datenordner (_system/profil.json). Unbekanntes leer lassen."),
     profilFormular(app),

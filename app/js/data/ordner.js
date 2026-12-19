@@ -11,7 +11,7 @@ export const STRUKTUR = [
 export const EINSTELLUNGEN_STANDARD = {
   schemaVersion: 1,
   exportordnerName: "",
-  export: { notfallblatt: true, uebersicht: true, fristenIcs: true, auto: true, uebersichtMitBetraegen: true },
+  export: { notfallblatt: true, uebersicht: true, fristenIcs: true, lesekopie: true, auto: true, uebersichtMitBetraegen: true },
   notfallblattFelder: ["sparte", "versicherer", "policeNr", "versichertePersonKk", "hotline", "schadenHotline", "assistance24h", "sofortmassnahmen"],
   erinnerungen: { vorlaufTage: [90, 30, 7] },
   schwaerzung: { ahv: true, iban: true, karten: true, geburtsdaten: false, eigeneMuster: [] },
