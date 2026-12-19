@@ -6,6 +6,7 @@ import { ladeFaelle, fallInPapierkorb, neuerFall, speichereFall, mitVerlauf, che
   FALL_STATUS, STATUS_TEXT, REDLICHKEIT, FACHPERSON_AB_CHF } from "../data/fall.js";
 import { zurPolice } from "./befund.js";
 import { kopiereMitVorschau } from "../util/kopieren.js";
+import { kurzname } from "../util/versicherer.js";
 
 const filter = { art: "" };
 const betrag = (n) => (n == null ? "–" : chf(n));
@@ -102,7 +103,7 @@ function detail(app, f) {
       const p = app.policen.find((x) => x.id === b.policeId);
       return el("tr", { className: b.sicherheit === "unsicher" || !b.quelle ? "gelb" : "" },
         el("td", {}, String(i + 1)),
-        el("td", {}, p ? el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(p.id); } }, p.versicherer?.name ?? p.id) : b.policeId ?? "–"),
+        el("td", {}, p ? el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(p.id); } }, kurzname(p.versicherer) ?? p.id) : b.policeId ?? "–"),
         el("td", {}, b.baustein ? spartenName(b.baustein) : "–"),
         el("td", {}, app.katalog.risiken.find((r) => r.id === b.risiko)?.name ?? b.risiko ?? "–"),
         el("td", { className: "dk dk-" + b.status }, b.status ?? "–"),

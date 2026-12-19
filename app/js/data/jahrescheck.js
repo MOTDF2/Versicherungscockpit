@@ -2,6 +2,7 @@
 import { heuteIso, datum } from "../util/format.js";
 import { kuendigung, plusJahre, tageBis } from "./fristen.js";
 import { redact } from "../util/redact.js";
+import { kurzname } from "../util/versicherer.js";
 
 /** Punkte: { id, titel, status: "ok" | "todo" | "info", text, link } */
 export function jahrescheck({ policen = [], profil = null, befunde = [], fristen = [], katalog, heute = heuteIso() }) {
@@ -10,7 +11,7 @@ export function jahrescheck({ policen = [], profil = null, befunde = [], fristen
   const kvg = aktiv.filter((p) => (p.bausteine ?? []).some((b) => b.sparte === "kk_grund"));
   for (const p of kvg) {
     const k = kuendigung(p, katalog, heute);
-    punkte.push({ id: "kvg:" + p.id, titel: `Grundversicherung ${p.versicherer?.name ?? p.id}`, status: k?.spaetestens && tageBis(k.spaetestens, heute) <= 60 ? "todo" : "info", link: "#fristen",
+    punkte.push({ id: "kvg:" + p.id, titel: `Grundversicherung ${kurzname(p.versicherer) ?? p.id}`, status: k?.spaetestens && tageBis(k.spaetestens, heute) <= 60 ? "todo" : "info", link: "#fristen",
       text: k?.spaetestens ? `Neue Prämie, Modell und Franchise prüfen. Wechsel auf ${datum(k.termin)}: Kündigung eintreffend bis ${datum(k.spaetestens)}.` : "Kündigungstermin unbekannt." });
   }
   if (!kvg.length) punkte.push({ id: "kvg", titel: "Grundversicherung", status: "info", text: "Keine Grundversicherung erfasst – falls vorhanden, Police einlesen.", link: "#eingang" });
@@ -21,11 +22,11 @@ export function jahrescheck({ policen = [], profil = null, befunde = [], fristen
 
   const alt = aktiv.filter((p) => p.beginn && !(p.bausteine ?? []).some((b) => ["kk_grund", "leben", "saeule_3a", "arbeitgeber_kollektiv"].includes(b.sparte)) && plusJahre(p.beginn, 2) <= heute);
   punkte.push({ id: "vvg3", titel: "Policen ab dem 3. Vertragsjahr (VVG-Kündigungsrecht)", status: alt.length ? "todo" : "ok", link: "#policen",
-    text: alt.length ? `${alt.map((p) => p.versicherer?.name ?? p.id).join(", ")} – Marktvergleich sinnvoll? Offerten in den Eingang legen.` : "Keine." });
+    text: alt.length ? `${alt.map((p) => kurzname(p.versicherer) ?? p.id).join(", ")} – Marktvergleich sinnvoll? Offerten in den Eingang legen.` : "Keine." });
 
   const steig = aktiv.filter((p) => { const v = [...(p.praemienVerlauf ?? [])].sort((a, b) => a.jahr - b.jahr).slice(-2); return v.length === 2 && v[1].total > v[0].total; });
   punkte.push({ id: "praemien", titel: "Prämienvergleich", status: steig.length ? "todo" : "ok", link: "#praemien",
-    text: steig.length ? `Prämie gestiegen: ${steig.map((p) => p.versicherer?.name ?? p.id).join(", ")}.` : "Keine Erhöhung erfasst." });
+    text: steig.length ? `Prämie gestiegen: ${steig.map((p) => kurzname(p.versicherer) ?? p.id).join(", ")}.` : "Keine Erhöhung erfasst." });
 
   const profilAlt = !profil?.geaendert || plusJahre(profil.geaendert, 1) < heute;
   punkte.push({ id: "profil", titel: "Profil aktuell?", status: profilAlt ? "todo" : "ok", link: "#luecken",

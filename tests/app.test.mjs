@@ -626,4 +626,12 @@ await test("Prämien: Veränderung zum Vorjahr", () => {
   assert.equal(vorjahr(null, { jahr: 2026, total: 1 }).extra, "–");
 });
 
+await test("Versicherer: Kurzform", async () => {
+  const { kurzname } = await import("../app/js/util/versicherer.js");
+  for (const [n, k] of [["Schweizerische Mobiliar Versicherungsgesellschaft AG", "Mobiliar"], ["KPT Krankenkasse AG", "KPT"], ["Sanitas Grundversicherungen AG", "Sanitas"],
+    ["CSS Kranken-Versicherung AG", "CSS"], ["Allianz Suisse Versicherungs-Gesellschaft AG", "Allianz"], ["ÖKK Kranken- und Unfallversicherungen AG", "ÖKK"], ["AG", "AG"]]) assert.equal(kurzname({ name: n }), k, n);
+  assert.equal(kurzname({ name: "Helsana Versicherungen AG", kurz: "Helsana Zusatz" }), "Helsana Zusatz");
+  assert.equal(kurzname({}), null); assert.equal(kurzname(null), null);
+});
+
 console.log(`\n${n} Tests bestanden`);

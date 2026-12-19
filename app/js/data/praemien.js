@@ -1,6 +1,7 @@
 // M13 Prämien: Entwicklung über die Jahre und Jahresauszug für die Steuererklärung (gruppiert nach steuerKategorie der Sparte).
 // Die App sagt nichts zur Abzugsfähigkeit; massgebend ist die Wegleitung des Kantons.
 import { heuteIso } from "../util/format.js";
+import { kurzname } from "../util/versicherer.js";
 
 export const PERIODE = { jaehrlich: 1, halbjaehrlich: 2, vierteljaehrlich: 4, monatlich: 12 };
 export const KATEGORIE = { krankenversicherung: "Krankenversicherung (Grund und Zusatz)", lebensversicherung: "Lebensversicherung", saeule_3a: "Säule 3a",
@@ -17,7 +18,7 @@ export function verlauf(policen, heute = heuteIso()) {
     if (p.status === "aktiv" && akt != null && !punkte.some((x) => x.jahr === jahr)) punkte.push({ jahr, total: akt, aktuell: true });
     punkte.sort((a, b) => a.jahr - b.jahr);
     const v = punkte.length >= 2 ? Math.round(((punkte.at(-1).total - punkte[0].total) / punkte[0].total) * 1000) / 10 : null;
-    return { policeId: p.id, name: p.versicherer?.name ?? p.id, status: p.status, sparten: (p.bausteine ?? []).map((b) => b.sparte), punkte, veraenderungProzent: v };
+    return { policeId: p.id, name: kurzname(p.versicherer) ?? p.id, status: p.status, sparten: (p.bausteine ?? []).map((b) => b.sparte), punkte, veraenderungProzent: v };
   }).filter((x) => x.punkte.length);
 }
 
@@ -41,13 +42,13 @@ export function jahresauszug(policen, katalog, jahr, heute = heuteIso()) {
     const summe = [...anteile.values()].reduce((s, x) => s + x, 0);
     const kats = [...anteile.keys()];
     if (kats.length <= 1 || !summe) {
-      zeilen.push({ kategorie: kats[0] ?? "uebrige", policeId: p.id, versicherer: p.versicherer?.name ?? p.id, policeNr: p.policeNr ?? "", sparten: (p.bausteine ?? []).map((x) => x.sparte), betrag: b.betrag, quelle: b.quelle, aufgeteilt: false });
+      zeilen.push({ kategorie: kats[0] ?? "uebrige", policeId: p.id, versicherer: kurzname(p.versicherer) ?? p.id, policeNr: p.policeNr ?? "", sparten: (p.bausteine ?? []).map((x) => x.sparte), betrag: b.betrag, quelle: b.quelle, aufgeteilt: false });
     } else {
       let rest = b.betrag;
       kats.forEach((k, i) => {
         const teil = i === kats.length - 1 ? Math.round(rest * 100) / 100 : Math.round((b.betrag * anteile.get(k)) / summe * 100) / 100;
         rest -= teil;
-        zeilen.push({ kategorie: k, policeId: p.id, versicherer: p.versicherer?.name ?? p.id, policeNr: p.policeNr ?? "", sparten: (p.bausteine ?? []).filter((x) => kat(x.sparte) === k).map((x) => x.sparte), betrag: teil, quelle: b.quelle, aufgeteilt: true });
+        zeilen.push({ kategorie: k, policeId: p.id, versicherer: kurzname(p.versicherer) ?? p.id, policeNr: p.policeNr ?? "", sparten: (p.bausteine ?? []).filter((x) => kat(x.sparte) === k).map((x) => x.sparte), betrag: teil, quelle: b.quelle, aufgeteilt: true });
       });
     }
   }

@@ -1,5 +1,6 @@
 // Extrahierte Texte der Policen laden (policen/<id>/texte/*.txt) und durchsuchbar machen (M7).
 import { seiten, baueIndex } from "../util/search.js";
+import { kurzname } from "../util/versicherer.js";
 
 /** Alle Seiten aller Texte der gegebenen Policen. */
 export async function ladeSeiten(host, policen) {
@@ -11,7 +12,7 @@ export async function ladeSeiten(host, policen) {
       if (e.isDirectory || !e.name.endsWith(".txt")) continue;
       const text = await host.readText(`${ordner}/${e.name}`);
       const dokument = e.name.replace(/\.txt$/, "");
-      for (const s of seiten(text)) out.push({ policeId: p.id, ordner: p._ordner, versicherer: p.versicherer?.name ?? p.id, dokument, seite: s.seite, text: s.text, archiv: p._ordner.startsWith("archiv/") });
+      for (const s of seiten(text)) out.push({ policeId: p.id, ordner: p._ordner, versicherer: kurzname(p.versicherer) ?? p.id, dokument, seite: s.seite, text: s.text, archiv: p._ordner.startsWith("archiv/") });
     }
   }
   return out;

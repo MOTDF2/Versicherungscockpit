@@ -4,10 +4,11 @@ import { chf, datum } from "../util/format.js";
 import { kennzahlen } from "../data/kennzahlen.js";
 import { spartenName } from "../main.js";
 import { ampel, befundEintrag } from "./befund.js";
+import { kurzname } from "../util/versicherer.js";
 
 export async function render(app) {
   const k = kennzahlen(app.policen);
-  const link = (p) => el("a", { href: "#policen", onclick: () => sessionStorage.setItem("vc-police", p.id) }, `${p.versicherer?.name ?? "?"} · ${p.policeNr ?? ""}`);
+  const link = (p) => el("a", { href: "#policen", onclick: () => sessionStorage.setItem("vc-police", p.id) }, `${kurzname(p.versicherer) ?? "?"} · ${p.policeNr ?? ""}`);
   const diff = k.vorjahr && k.diesesJahr ? k.diesesJahr - k.vorjahr : null;
 
   const out = [

@@ -29,6 +29,8 @@ Versicherungen/                         frei wählbar, Standard ~/Documents/Vers
 └─ _nicht-zugeordnet/                   Dokumente, die keiner Police zugeordnet werden konnten
 ```
 
+**Versicherer-Kurzname:** Angezeigt wird überall nur die Kurzform (z. B. «KPT», «Sanitas», «Mobiliar»): `versicherer.kurz`, sonst automatisch aus `name` ohne Rechtsform und Gattungswörter (`util/versicherer.js`). Der volle `name` bleibt für Briefe und die Detailansicht.
+
 **IDs:** `<jahr>-<sparte>-<versicherer-slug>-<letzte 4 Stellen Policen-Nr.>`, nur `a-z 0-9 -`. Beispiel: `2024-hausrat-mobiliar-5678`.
 
 **Seitenmarken in Texten:** `=== Seite 12 ===` vor jeder Seite. Daraus entstehen Fundstellen.
@@ -44,6 +46,7 @@ Eine Police kann mehrere **Bausteine** haben (z. B. Hausrat + Privathaftpflicht 
   "status": "aktiv",
   "versicherer": {
     "name": "Beispiel Versicherung AG",
+    "kurz": "Beispiel",
     "hotline": "+41 00 000 00 00",
     "schadenHotline": "+41 00 000 00 01",
     "assistance24h": "+41 00 000 00 02",

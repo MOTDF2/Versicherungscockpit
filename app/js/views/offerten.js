@@ -5,6 +5,7 @@ import { spartenName, route } from "../main.js";
 import { vergleichsPolice, vergleiche } from "../data/offerten.js";
 import { zurPolice } from "./befund.js";
 import { kopiereMitVorschau } from "../util/kopieren.js";
+import { kurzname } from "../util/versicherer.js";
 
 const BEW_TEXT = { besser: "besser", gleich: "gleich", schlechter: "schlechter", anders: "anders", unklar: "unklar" };
 const fundstelle = (q) => (q ? [q.dokument, q.seite && "S. " + q.seite, q.ziffer && "Ziff. " + q.ziffer].filter(Boolean).join(", ") : "");
@@ -25,9 +26,9 @@ function detail(app, o) {
   const v = vergleiche(o, p, app.katalog);
   return [
     el("p", {}, el("a", { href: "#offerten", onclick: (e) => { e.preventDefault(); zeige(null); } }, "← alle Offerten")),
-    el("h1", {}, `Offerte ${o.versicherer?.name ?? o.id}`),
+    el("h1", {}, `Offerte ${kurzname(o.versicherer) ?? o.id}`),
     el("p", { className: "muted" }, `${(o.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")} · gültig bis ${datum(o.gueltigBis)} · `,
-      p ? el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(p.id); } }, `verglichen mit ${p.versicherer?.name ?? p.id}`) : "keine bestehende Police derselben Sparte gefunden"),
+      p ? el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(p.id); } }, `verglichen mit ${kurzname(p.versicherer) ?? p.id}`) : "keine bestehende Police derselben Sparte gefunden"),
     el("div", { className: "row" },
       ...["besser", "gleich", "schlechter", "anders", "unklar"].map((b) => el("span", { className: "pill bew-" + b }, `${v.zaehl[b]} ${BEW_TEXT[b]}`))),
     el("div", { className: "scroll" }, el("table", { className: "stack synopse" },
@@ -56,7 +57,7 @@ export async function render(app) {
       el("tbody", {}, ...app.offerten.map((x) => {
         const v = vergleiche(x, vergleichsPolice(x, app.policen), app.katalog);
         return el("tr", {},
-          el("td", {}, el("a", { href: "#offerten", onclick: (e) => { e.preventDefault(); zeige(x.id); } }, x.versicherer?.name ?? x.id)),
+          el("td", {}, el("a", { href: "#offerten", onclick: (e) => { e.preventDefault(); zeige(x.id); } }, kurzname(x.versicherer) ?? x.id)),
           el("td", {}, (x.bausteine ?? []).map((b) => spartenName(b.sparte)).join(", ")),
           el("td", {}, x.praemie?.total != null ? chf(x.praemie.total) : "–"),
           el("td", {}, datum(x.gueltigBis)),

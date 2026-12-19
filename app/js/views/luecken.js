@@ -5,6 +5,7 @@ import { heuteIso } from "../util/format.js";
 import { PROFIL_STANDARD } from "../data/ordner.js";
 import { datenNeuLaden, route, spartenName } from "../main.js";
 import { befundListe, zurPolice } from "./befund.js";
+import { kurzname } from "../util/versicherer.js";
 
 let ereignis = "";
 
@@ -94,7 +95,7 @@ function lebensereignisCheck(app) {
       const befund = pt.regel ? app.befunde.find((b) => b.regel === pt.regel && !b.quittiert) : null;
       return el("li", {}, pt.text,
         pt.sparten?.length ? el("div", { className: "muted" }, betroffen.length ? "Betrifft: " : `Keine aktive Police (${pt.sparten.map(spartenName).join(", ")}) erfasst.`,
-          ...betroffen.flatMap((p, i) => [i ? ", " : "", el("a", { href: "#policen", onclick: (ev) => { ev.preventDefault(); zurPolice(p.id); } }, `${p.versicherer?.name ?? p.id}`)])) : null,
+          ...betroffen.flatMap((p, i) => [i ? ", " : "", el("a", { href: "#policen", onclick: (ev) => { ev.preventDefault(); zurPolice(p.id); } }, `${kurzname(p.versicherer) ?? p.id}`)])) : null,
         befund ? el("div", { className: `hinweis stufe-${befund.stufe}` }, `Aktueller Befund: ${befund.titel}`) : null);
     })));
   }

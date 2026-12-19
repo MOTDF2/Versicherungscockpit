@@ -2,6 +2,7 @@
 import { PdfDokument, breite } from "./pdf.js";
 import { datum, heuteIso } from "../util/format.js";
 import { redact } from "../util/redact.js";
+import { kurzname } from "../util/versicherer.js";
 
 export const NOTRUFE = [["112", "Notruf international"], ["117", "Polizei"], ["118", "Feuerwehr"], ["144", "Sanität"], ["1414", "Rega"], ["145", "Tox Info Suisse"]];
 const KK = new Set(["kk_grund", "kk_zusatz"]);
@@ -30,7 +31,7 @@ export function notfallInhalt({ policen, katalog, heute = heuteIso(), felder = O
     const sparten = (p.bausteine ?? []).map((b) => b.sparte);
     if (sparten.length && sparten.every((s) => sp(s)?.notfall?.anzeigen === false)) continue;
     const v = p.versicherer ?? {};
-    const name = ohneBetraege(v.name ?? "") || "Versicherer unbekannt";
+    const name = ohneBetraege(kurzname(v) ?? "") || "Versicherer unbekannt";
     if (!gruppen.has(name)) gruppen.set(name, { name, policen: [], versichert: new Set(), nummern: new Map() });
     const g = gruppen.get(name);
     const spText = sparten.map((s) => sp(s)?.name ?? s).join(" + ");

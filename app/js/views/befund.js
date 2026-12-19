@@ -3,6 +3,7 @@ import { el, button, dialog, meldung } from "../util/dom.js";
 import { readJson, writeJson } from "../data/store.js";
 import { heuteIso, datum } from "../util/format.js";
 import { app, route, befundeAktualisieren } from "../main.js";
+import { kurzname } from "../util/versicherer.js";
 
 export const STUFE_TEXT = { rot: "Lücke/Pflicht", orange: "Doppelt/Sparpotenzial", gelb: "Unsicher/prüfen", blau: "Info" };
 
@@ -35,8 +36,8 @@ export function befundEintrag(b) {
   const risikoName = b.bezug?.risiko ? app.katalog.risiken.find((r) => r.id === b.bezug.risiko)?.name ?? b.bezug.risiko : null;
   const police = b.bezug?.policeId ? app.policen.find((p) => p.id === b.bezug.policeId) : null;
   const links = [];
-  if (police) links.push(el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(police.id); } }, `Police ${police.versicherer?.name ?? police.id}`));
-  for (const id of b.bezug?.policen ?? []) { const p = app.policen.find((x) => x.id === id); if (p) links.push(el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(id); } }, p.versicherer?.name ?? id)); }
+  if (police) links.push(el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(police.id); } }, `Police ${kurzname(police.versicherer) ?? police.id}`));
+  for (const id of b.bezug?.policen ?? []) { const p = app.policen.find((x) => x.id === id); if (p) links.push(el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(id); } }, kurzname(p.versicherer) ?? id)); }
   if (risikoName) links.push(el("a", { href: "#matrix", onclick: (e) => { e.preventDefault(); zumRisiko(b.bezug.risiko); } }, `Matrix: ${risikoName}`));
   if (b.quelle?.url && /^https:\/\//.test(b.quelle.url)) links.push(el("a", { href: b.quelle.url, target: "_blank", rel: "noopener noreferrer" }, `Quelle: ${b.quelle.titel ?? "Link"}`));
   else if (b.quelle?.titel) links.push(el("span", { className: "muted" }, `Quelle: ${b.quelle.titel}`));

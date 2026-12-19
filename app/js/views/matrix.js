@@ -4,6 +4,7 @@ import { chf } from "../util/format.js";
 import { aktiveBausteine, personenVon, deckt, anzahlJePerson, ZAEHLT } from "../data/regeln.js";
 import { spartenName } from "../main.js";
 import { zurPolice } from "./befund.js";
+import { kurzname } from "../util/versicherer.js";
 
 const zustand = { alleRisiken: false, person: "", jePolice: false };
 const KURZ = { gedeckt: "ja", teilweise: "teilw.", bedingt: "bedingt", nicht_gedeckt: "nein", unklar: "unklar" };
@@ -15,7 +16,7 @@ const wer = (p) => {
   const ps = personenVon(p), kurz = ps.map(vorname);
   return !ps.length ? "Haushalt" : (new Set(kurz).size === kurz.length ? kurz : ps).join(", ");
 };
-const policeText = (b) => `${b.police.versicherer?.name ?? "?"}${b.police.policeNr ? " " + b.police.policeNr : ""} (${wer(b.police)})`;
+const policeText = (b) => `${kurzname(b.police.versicherer) ?? "?"}${b.police.policeNr ? " " + b.police.policeNr : ""} (${wer(b.police)})`;
 
 /** Spalten: je Sparte eine (mehrere Policen derselben Sparte zusammengefasst) oder je Baustein eine. */
 export function spalten(bausteine, { jePolice = false } = {}) {
@@ -89,7 +90,7 @@ export async function render(app) {
     const link = (b, t) => el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); zurPolice(b.policeId); } }, t);
     return el("th", { className: def?.versteckt ? "versteckt" : "" },
       sp.bausteine.length === 1 ? link(sp.bausteine[0], spartenName(sp.sparte)) : el("span", {}, spartenName(sp.sparte)),
-      ...sp.bausteine.map((b) => el("div", { className: "muted" }, sp.bausteine.length === 1 ? `${b.police.versicherer?.name ?? ""} · ${wer(b.police)}` : link(b, `${b.police.versicherer?.name ?? "?"} · ${wer(b.police)}`))));
+      ...sp.bausteine.map((b) => el("div", { className: "muted" }, sp.bausteine.length === 1 ? `${kurzname(b.police.versicherer) ?? ""} · ${wer(b.police)}` : link(b, `${kurzname(b.police.versicherer) ?? "?"} · ${wer(b.police)}`))));
   }));
   const zeilen = [];
   for (const g of app.katalog.gruppen) {

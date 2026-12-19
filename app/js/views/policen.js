@@ -10,6 +10,7 @@ import { kuendigungsbrief, briefHinweise, ANLASS } from "../data/brief.js";
 import { herunterladen } from "../util/kopieren.js";
 import { PdfDokument } from "../export/pdf.js";
 import { log } from "../data/store.js";
+import { kurzname } from "../util/versicherer.js";
 
 async function briefErstellen(app, p) {
   const k = kuendigung(p, app.katalog);
@@ -56,7 +57,7 @@ async function deckungBearbeiten(app, p, bi, di) {
 async function policeBearbeiten(app, p) {
   const felder = [
     ["status", "Status", "auswahl", [["aktiv", "aktiv"], ["sistiert", "sistiert"], ["gekuendigt", "gekündigt"], ["abgelaufen", "abgelaufen"]]],
-    ["policeNr", "Policen-Nr.", "text"], ["versicherer.hotline", "Hotline", "text"], ["versicherer.schadenHotline", "Schaden-Hotline", "text"],
+    ["versicherer.kurz", "Versicherer Kurzname (z. B. KPT, Mobiliar)", "text"], ["policeNr", "Policen-Nr.", "text"], ["versicherer.hotline", "Hotline", "text"], ["versicherer.schadenHotline", "Schaden-Hotline", "text"],
     ["versicherer.assistance24h", "24h-Assistance", "text"], ["kuendigung.naechsterTermin", "Nächster Kündigungstermin", "datum"],
     ["kuendigung.spaetestensEingang", "Kündigung eintreffend bis", "datum"], ["notizen", "Notizen", "textarea"],
   ].map(([key, label, typ, optionen]) => ({ key, label, typ, optionen, wert: key.split(".").reduce((o, k) => o?.[k], p) }));
@@ -82,7 +83,7 @@ function detail(app, p) {
   const archiviert = p._ordner.startsWith("archiv/");
   const out = [
     el("p", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.removeItem("vc-police"); route(); } }, "← alle Policen")),
-    el("h1", {}, `${p.versicherer?.name ?? "?"} · ${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")}`),
+    el("h1", {}, `${kurzname(p.versicherer) ?? "?"} · ${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")}`),
     schemaFehler.length ? el("div", { className: "box box-rot" }, "police.json weicht vom Schema ab: " + schemaFehler.join("; ")) : null,
     archiviert ? el("div", { className: "box" }, "Archiviert – nur Ansicht.") : el("div", { className: "row" },
       button("Police bearbeiten", () => policeBearbeiten(app, p)),
@@ -100,7 +101,7 @@ function detail(app, p) {
         sessionStorage.removeItem("vc-police"); await datenNeuLaden(); await route(); meldung("Archiviert nach " + ziel, "ok");
       }, { sec: true })),
     el("dl", { className: "facts" },
-      ...[["Policen-Nr.", p.policeNr], ["Status", p.status], ["Laufzeit", `${datum(p.beginn)} – ${datum(p.ablauf)}`], ["Verlängerung", p.verlaengerung],
+      ...[["Versicherer", p.versicherer?.name && p.versicherer.name !== kurzname(p.versicherer) ? `${kurzname(p.versicherer)} (${p.versicherer.name})` : p.versicherer?.name], ["Policen-Nr.", p.policeNr], ["Status", p.status], ["Laufzeit", `${datum(p.beginn)} – ${datum(p.ablauf)}`], ["Verlängerung", p.verlaengerung],
         ["Prämie", p.praemie ? `${chf(p.praemie.total)} ${p.praemie.periode === "jaehrlich" ? "jährlich" : p.praemie.periode ?? ""}, fällig ${p.praemie.faellig ?? "–"}` : "–"],
         ["Kündigung", (() => { const k = !archiviert && kuendigung(p, app.katalog); return k?.spaetestens ? `spätestens ${datum(k.spaetestens)} eintreffend, auf ${datum(k.termin)} (${k.grundlage}${k.sicherheit === "unsicher" ? ", unsicher" : ""})` : k ? "Termin fehlt – aus Police/AVB ergänzen" : "–"; })()],
         ["Hotline", p.versicherer?.hotline], ["Schaden-Hotline", p.versicherer?.schadenHotline], ["24h-Assistance", p.versicherer?.assistance24h],
@@ -169,13 +170,13 @@ export async function render(app) {
 
   const neu = () => { location.hash = "#policen"; window.dispatchEvent(new HashChangeEvent("hashchange")); };
   const sparten = [...new Set(app.policen.flatMap((x) => (x.bausteine ?? []).map((b) => b.sparte)))];
-  const versicherer = [...new Set(app.policen.map((x) => x.versicherer?.name).filter(Boolean))].sort();
+  const versicherer = [...new Set(app.policen.map((x) => kurzname(x.versicherer)).filter(Boolean))].sort();
   const personen = [...new Set(app.policen.flatMap((x) => (x.versichertePersonen ?? []).map((n) => String(n).trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
   const hatPerson = (x) => filter.person === OHNE_PERSON ? !(x.versichertePersonen ?? []).length : (x.versichertePersonen ?? []).some((n) => String(n).trim() === filter.person);
   const liste = app.policen.filter((x) =>
     (!filter.person || hatPerson(x)) &&
     (!filter.status || x.status === filter.status) &&
-    (!filter.versicherer || x.versicherer?.name === filter.versicherer) &&
+    (!filter.versicherer || kurzname(x.versicherer) === filter.versicherer) &&
     (!filter.sparte || (x.bausteine ?? []).some((b) => b.sparte === filter.sparte)));
 
   return [
@@ -188,7 +189,7 @@ export async function render(app) {
     liste.length ? el("table", { className: "stack" },
       el("thead", {}, el("tr", {}, ...["Versicherer", "Sparten", "Versicherte Personen", "Policen-Nr.", "Prämie", "Kündigung bis"].map((h) => el("th", {}, h)))),
       el("tbody", {}, ...liste.map((x) => el("tr", {},
-        el("td", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.setItem("vc-police", x.id); neu(); } }, x.versicherer?.name ?? x.id)),
+        el("td", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.setItem("vc-police", x.id); neu(); } }, kurzname(x.versicherer) ?? x.id)),
         el("td", {}, (x.bausteine ?? []).map((b) => spartenName(b.sparte)).join(", ")),
         el("td", {}, (x.versichertePersonen ?? []).join(", ") || "–"),
         el("td", {}, x.policeNr ?? "–"),

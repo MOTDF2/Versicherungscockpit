@@ -1,6 +1,7 @@
 // M5/M6: Kontext bauen (DATENMODELL 8), Prüfregeln und generische Befunde auswerten, Quittierungen übernehmen.
 import { apply, varPfade, getVar } from "./jsonlogic.js";
 import { heuteIso, zeitstempel, datum } from "../util/format.js";
+import { kurzname } from "../util/versicherer.js";
 
 export const ZAEHLT = ["gedeckt", "teilweise", "bedingt"];
 export const STUFEN = ["rot", "orange", "gelb", "blau"];
@@ -127,7 +128,7 @@ export function auswerten(katalog, ktx, { avb = [], policen = [] } = {}) {
     const v = [...(p.praemienVerlauf ?? [])].sort((a, b) => a.jahr - b.jahr).slice(-2);
     if (v.length === 2 && v[1].total > v[0].total) {
       const g = generisch["G-PRAEMIE-ERHOEHT"], pz = Math.round(((v[1].total - v[0].total) / v[0].total) * 1000) / 10;
-      befunde.push({ regel: g.id, stufe: g.stufe, titel: `Prämie ${p.versicherer?.name ?? p.id} ${v[1].jahr}: +${pz} %`, text: g.text, bezug: { policeId: p.id }, quelle: null, _fp: fingerabdruck(g.id, { policeId: p.id }, v) });
+      befunde.push({ regel: g.id, stufe: g.stufe, titel: `Prämie ${kurzname(p.versicherer) ?? p.id} ${v[1].jahr}: +${pz} %`, text: g.text, bezug: { policeId: p.id }, quelle: null, _fp: fingerabdruck(g.id, { policeId: p.id }, v) });
     }
   }
 

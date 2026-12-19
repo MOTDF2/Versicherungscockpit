@@ -2,6 +2,7 @@
 // Rein und testbar; Datumswerte als ISO-Strings (JJJJ-MM-TT), gerechnet in UTC, damit keine Zeitzonen-Verschiebung entsteht.
 import { apply } from "./jsonlogic.js";
 import { heuteIso, datum } from "../util/format.js";
+import { kurzname } from "../util/versicherer.js";
 
 const D = (iso) => new Date(iso + "T00:00:00Z");
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -105,7 +106,7 @@ export function naechstesDatum(ttmm, heute = heuteIso()) {
 export function fristen({ policen = [], offerten = [], faelle = [], katalog, heute = heuteIso() }) {
   const out = [];
   for (const p of policen.filter((x) => x.status === "aktiv")) {
-    const name = `${p.versicherer?.name ?? p.id}`;
+    const name = `${kurzname(p.versicherer) ?? p.id}`;
     const k = kuendigung(p, katalog, heute);
     if (k?.spaetestens) out.push({ id: `kuendigung:${p.id}:${k.termin}`, art: "kuendigung", titel: `Kündigung ${name} auf ${datum(k.termin)}`, datum: k.spaetestens, termin: k.termin, policeId: p.id, grundlage: k.grundlage, sicherheit: k.sicherheit, hinweise: k.hinweise });
     else if (k) out.push({ id: `kuendigung:${p.id}:offen`, art: "kuendigung", titel: `Kündigungstermin ${name} unbekannt`, datum: null, policeId: p.id, grundlage: k.grundlage, sicherheit: "unsicher", hinweise: k.hinweise });
@@ -116,7 +117,7 @@ export function fristen({ policen = [], offerten = [], faelle = [], katalog, heu
       out.push({ id: `widerruf:${p.id}`, art: "widerruf", titel: `Widerrufsfrist ${name} (14 Tage)`, datum: w, policeId: p.id, sicherheit: p.antragAm ? "sicher" : "unsicher", hinweise: ["Frist läuft ab Antrag bzw. Annahmeerklärung; ohne Antragsdatum ab Vertragsbeginn geschätzt."] });
     }
   }
-  for (const o of offerten) if (o.gueltigBis) out.push({ id: `offerte:${o.id}`, art: "offerte", titel: `Offerte ${o.versicherer?.name ?? o.id} gültig bis`, datum: o.gueltigBis, offerteId: o.id, sicherheit: "sicher" });
+  for (const o of offerten) if (o.gueltigBis) out.push({ id: `offerte:${o.id}`, art: "offerte", titel: `Offerte ${kurzname(o.versicherer) ?? o.id} gültig bis`, datum: o.gueltigBis, offerteId: o.id, sicherheit: "sicher" });
   for (const f of faelle.filter((x) => x.art === "schadenfall" && !["abgeschlossen", "abgelehnt"].includes(x.status)))
     (f.pflichten ?? []).forEach((p, i) => { if (!p.erledigt && /^\d{4}-\d{2}-\d{2}$/.test(p.frist ?? "")) out.push({ id: `fall:${f.id}:${i}`, art: "fall", titel: `${f.titel}: ${p.text}`, datum: p.frist, fallId: f.id, sicherheit: p.quelle ? "sicher" : "unsicher" }); });
   for (const x of out) x.tage = x.datum ? tageBis(x.datum, heute) : null;
