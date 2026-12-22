@@ -1,7 +1,7 @@
 // M5 Deckungsmatrix: Zeilen = Risiken (gruppiert), Spalten = Sparten (mehrere Policen zusammengefasst) oder je Police; Filter nach versicherter Person.
 import { el, dialog } from "../util/dom.js";
 import { chf } from "../util/format.js";
-import { aktiveBausteine, personenVon, deckt, anzahlJePerson, ZAEHLT } from "../data/regeln.js";
+import { aktiveBausteine, personenVon, deckt, doppelAnzahl, ZAEHLT } from "../data/regeln.js";
 import { spartenName } from "../main.js";
 import { zurPolice } from "./befund.js";
 import { kurzname } from "../util/versicherer.js";
@@ -98,8 +98,8 @@ export async function render(app) {
     if (!rs.length) continue;
     zeilen.push(el("tr", { className: "gruppe" }, el("th", { colSpan: cols.length + 1 }, g)));
     for (const r of rs) {
-      const deckend = bausteine.filter((b) => (b.deckungen ?? []).some((d) => d.risiko === r.id && ZAEHLT.includes(d.status))).map((b) => b.police);
-      const anzahl = anzahlJePerson(deckend);
+      const deckend = bausteine.filter((b) => (b.deckungen ?? []).some((d) => d.risiko === r.id && ZAEHLT.includes(d.status)));
+      const anzahl = doppelAnzahl(deckend, r, app.katalog);
       const doppel = anzahl >= 2 ? (r.art === "summe" ? "doppel-summe" : r.art === "schaden" ? "doppel-schaden" : "doppel-gemischt") : "";
       zeilen.push(el("tr", { className: [doppel, markiert === r.id ? "markiert" : ""].filter(Boolean).join(" "), id: "risiko-" + r.id },
         el("th", { className: "rk", scope: "row" }, r.name, anzahl >= 2 ? el("div", { className: "muted" }, `${anzahl}× für dieselbe Person (${r.art})`) : null),

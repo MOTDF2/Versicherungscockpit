@@ -112,5 +112,8 @@
     "Rechnungen sammeln und einreichen (Portal/App des Versicherers).",
     "Bei Unfall: zuerst dem UVG-Versicherer des Arbeitgebers melden, falls versichert.",
     "Kostengutsprache vor geplanten Spitalaufenthalten einholen."
+  ],
+  "ergaenztDurch": [
+    "kk_zusatz"
   ]
 }

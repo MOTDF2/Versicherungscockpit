@@ -11,7 +11,7 @@ export function el(tag, props = {}, ...kids) {
     else if (k in e && k !== "list") e[k] = v;
     else e.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  for (const c of kids.flat(2)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
   return e;
 }
 

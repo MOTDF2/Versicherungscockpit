@@ -11,6 +11,17 @@ import { kennzahlen } from "../app/js/data/kennzahlen.js";
 import { pruefeEingang, auftragEinlesen } from "../app/js/data/eingang.js";
 import { pruefePolice } from "../app/js/data/schema.js";
 import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../app/js/data/police.js";
+import { periode, bausteinJahr } from "../app/js/util/periode.js";
+import { gleichePerson } from "../app/js/util/person.js";
+import { speichereProfil } from "../app/js/data/profil.js";
+import { dateiHinweise } from "../app/js/data/pruefung.js";
+import { listeBelege, belegAusEingang, belegHinzufuegen, belegInPapierkorb, freierName } from "../app/js/data/belege.js";
+import { schadenmeldungPdf, fehlendeZeichen } from "../app/js/export/schadenmeldung.js";
+import { backupHinweis } from "../app/js/data/backup.js";
+import { doppelAnzahl } from "../app/js/data/regeln.js";
+import { log } from "../app/js/data/store.js";
+import { leseFrist } from "../app/js/data/fristen.js";
+import { swDateien } from "../scripts/sw-dateien.mjs";
 import { sha256 } from "../app/js/util/hash.js";
 import { apply } from "../app/js/data/jsonlogic.js";
 import { kontext, auswerten, mitQuittierungen, anzahlJePerson } from "../app/js/data/regeln.js";
@@ -427,7 +438,7 @@ await test("M9 Abnahme: höherer Selbstbehalt in der Offerte → «schlechter»"
   const v = vergleiche(offerte, beispielPolice, katalogStd, "2026-12-17");
   const z = v.zeilen.find((x) => x.risiko === "diebstahl_einfach_auswaerts");
   assert.equal(z.bewertung, "schlechter");
-  assert.equal(v.zeilen.find((x) => x.thema === "Prämie").bewertung, "besser");
+  assert.equal(v.zeilen.find((x) => x.thema === "Prämie pro Jahr").bewertung, "besser");
   assert.ok(v.zaehl.schlechter >= 1);
   assert.ok(v.hinweise.some((h) => /Verschlechterung/.test(h)));
   assert.equal(bewerte({ status: "gedeckt", summe: 2000, selbstbehalt: 200 }, { status: "gedeckt", summe: 5000, selbstbehalt: 500 }), "anders");
@@ -725,6 +736,181 @@ await test("Lesekopie: statisch, escaped, mit Fundstellen, ohne Beträge abschal
   assert.ok(html.includes("Testbefund &lt;b&gt;"));
   const ohne = lesekopieHtml({ policen: [boese, kkPolice], katalog: katalogStd, fristen: f, mitBetraegen: false, heute: "2026-12-17" });
   assert.ok(!/CHF\s*\d/.test(ohne), "keine Beträge");
+});
+
+// ---------- 0.11.0 ----------
+const profilMuster = JSON.parse(await readFile(new URL("beispiele/profil.beispiel.json", APP), "utf8"));
+const kvg = (id, personen, unfall, mehr = {}) => ({ schemaVersion: 1, id, status: "aktiv", _ordner: `policen/${id}`, versicherer: { name: id }, versichertePersonen: personen,
+  bausteine: [{ sparte: "kk_grund", praemie: null, details: { unfalldeckung: unfall }, deckungen: [] }], ...mehr });
+const befundeFuer = (policen, profil = profilMuster, opt = {}) => auswerten(katalogStd, kontext({ policen, profil, katalog: katalogStd }), { policen, ...opt });
+
+await test("Speichern mischt mit Änderungen des Skills, Konflikt wird gemeldet", async () => {
+  const h = createMockHost(); const alt = kvg("a", ["Max Muster"], "sistiert", { notizen: "" });
+  const { _ordner, ...roh } = alt; await writeJson(h, "policen/a/police.json", roh);
+  await writeJson(h, "policen/a/police.json", { ...roh, offenePunkte: ["vom Skill"] }); // inzwischen im Chat geschrieben
+  await speicherePolice(h, { ...alt, notizen: "von Hand" }, { alt });
+  const p = await readJson(h, "policen/a/police.json");
+  assert.deepEqual(p.offenePunkte, ["vom Skill"]); assert.equal(p.notizen, "von Hand");
+  await writeJson(h, "policen/a/police.json", { ...p, notizen: "Skill zuletzt" });
+  await assert.rejects(speicherePolice(h, { ...alt, notizen: "zweite" }, { alt: { ...alt, ...p } }), /KONFLIKT/);
+  assert.equal((await readJson(h, "policen/a/police.json")).notizen, "Skill zuletzt");
+});
+
+await test("Fall: Verlauf von App und Skill bleibt vollständig", async () => {
+  const h = createMockHost(); const f = await speichereFall(h, neuerFall({ titel: "Velo", datum: "2026-12-01", sachverhalt: "weg" }));
+  const skill = mitVerlauf(f, "Beurteilt"); skill.beurteilung = [{ policeId: "x", status: "gedeckt" }];
+  await writeJson(h, `faelle/${f.id}/fall.json`, skill);
+  await speichereFall(h, { ...mitVerlauf(f, "Status: gemeldet"), status: "gemeldet" }, { alt: f });
+  const g = await readJson(h, `faelle/${f.id}/fall.json`);
+  assert.equal(g.beurteilung.length, 1); assert.equal(g.status, "gemeldet");
+  assert.deepEqual(g.verlauf.map((v) => v.text), ["Fall erfasst", "Beurteilt", "Status: gemeldet"]);
+});
+
+await test("Profil: Skill-Änderung bleibt, defekte Datei wird nicht überschrieben", async () => {
+  const h = createMockHost({ "_system/profil.json": JSON.stringify({ ...profilMuster, wohnen: { art: "eigentum" } }) });
+  await speichereProfil(h, profilMuster, { ...profilMuster, reisen: { proJahr: 9 } });
+  const p = await readJson(h, "_system/profil.json"); assert.equal(p.wohnen.art, "eigentum"); assert.equal(p.reisen.proJahr, 9);
+  await h.writeText("_system/profil.json", "{kaputt");
+  await assert.rejects(speichereProfil(h, null, profilMuster), /EINVAL/);
+  assert.equal(await h.readText("_system/profil.json"), "{kaputt");
+});
+
+await test("Protokoll: gleichzeitige Einträge gehen nicht verloren", async () => {
+  const h = createMockHost(); const lesen = async () => (h.files.get("l") ?? "");
+  h.appendText = async (p, t) => { const v = await lesen(); await new Promise((r) => setTimeout(r, 1)); h.files.set("l", v + t); };
+  await Promise.all(Array.from({ length: 10 }, (_, i) => log(h, "app", "t", String(i))));
+  assert.equal((await lesen()).trim().split("\n").length, 10);
+});
+
+await test("Unfalldeckung je Person und Grundversicherung, Reihenfolge egal", () => {
+  const profil = structuredClone(profilMuster); profil.haushalt.personen[1].uvgNichtberufsunfall = false;
+  const ps = [kvg("kind", ["Kind 1"], "eingeschlossen"), kvg("mia", ["Mia Muster"], "sistiert"), kvg("max", ["Max Muster"], "eingeschlossen")];
+  for (const liste of [ps, [...ps].reverse()]) {
+    const b = befundeFuer(liste, profil).filter((x) => /UVG|UNFALL/.test(x.regel));
+    assert.deepEqual(b.map((x) => [x.regel, x.bezug.policeId]).sort(), [["R-KVG-UNFALL-EINSCHLIESSEN", "mia"], ["R-UVG-KVG-SISTIERUNG", "max"]]);
+  }
+  const u = befundeFuer([kvg("mia", ["Mia Muster"], "sistiert")]).filter((x) => /UNFALL/.test(x.regel));
+  assert.deepEqual(u.map((x) => [x.regel, x.stufe]), [["R-KVG-UNFALL-UNBEKANNT", "gelb"]]);
+});
+
+await test("Lücken je Person, Namen ohne Zuordnung werden gemeldet", () => {
+  const mit = kvg("max", ["Max Muster"], "eingeschlossen"); mit.bausteine[0].deckungen = [{ risiko: "heilungskosten_ausland", status: "gedeckt", bestaetigt: true, sicherheit: "sicher", quelle: {} }];
+  const b = befundeFuer([mit, kvg("mia", ["Mia Muster"], "eingeschlossen")]);
+  assert.deepEqual(b.find((x) => x.regel === "R-AUSLAND-HEILUNGSKOSTEN").bezug.personen, ["Mia Muster"]);
+  assert.match(b.find((x) => x.regel === "G-PERSON").titel, /nur im Profil: Kind 1, Kind 2/);
+  assert.ok(gleichePerson("Max", "max muster") && !gleichePerson("Max Muster", "Max Meier") && !gleichePerson("", ""));
+});
+
+await test("AVB: gleiche Ziffer in Teil A und B wird einzeln verglichen", () => {
+  const t = (limite) => `=== Seite 1 ===\n1.1 Diebstahl auswärts\nDie Leistung für Diebstahl auswärts ist auf CHF ${limite} begrenzt.\n=== Seite 2 ===\n1.1 Haftpflicht Mieter\nMieterschäden sind bis CHF 9'000 begrenzt.\n`;
+  const r = vergleicheFassungen(t("5'000"), t("2'000"));
+  assert.equal(r.aenderungen.length, 1); assert.equal(r.aenderungen[0].stufe, "rot"); assert.match(r.aenderungen[0].titel, /S\. 1/);
+  assert.equal(vergleicheFassungen(t("5'000"), t("5'000")).aenderungen.length, 0);
+});
+
+await test("Perioden: eine Umrechnung für Cockpit, Prämien und Offerten", () => {
+  for (const w of ["vierteljaehrlich", "vierteljährlich", "quartalsweise", "Quartalsweise"]) assert.equal(periode(w), "vierteljaehrlich", w);
+  assert.equal(periode("wöchentlich"), null); assert.equal(periode(undefined), "jaehrlich"); assert.equal(periode("constructor"), null);
+  const p = kvg("q", [], "", { praemie: { total: 100, periode: "vierteljaehrlich" } });
+  assert.equal(kennzahlen([p], "2026-12-17").total, 400); assert.equal(jahresPraemie(p), 400);
+  const m = { praemie: { total: 300, periode: "monatlich" }, bausteine: [{ praemie: 200 }, { praemie: 100 }] };
+  assert.equal(bausteinJahr(m, m.bausteine[0]), 2400);
+  assert.equal(bausteinJahr({ ...m, bausteine: [{ praemie: 2400 }, { praemie: 1200 }] }, { praemie: 2400 }), 2400);
+  const v = vergleiche({ id: "o", praemie: { total: 40, periode: "monatlich" }, bausteine: [] }, { id: "b", praemie: { total: 400, periode: "jaehrlich" }, bausteine: [] }, katalogStd, "2026-12-17");
+  assert.equal(v.zeilen.find((z) => z.thema === "Prämie pro Jahr").bewertung, "schlechter");
+});
+
+await test("Vorjahr nur über Policen mit beiden Jahren", () => {
+  const a = kvg("a", [], "", { praemienVerlauf: [{ jahr: 2025, total: 500 }], praemie: { total: 510 } });
+  const b = kvg("b", [], "", { praemienVerlauf: [{ jahr: 2025, total: 100 }, { jahr: 2026, total: 110 }] }), c = kvg("c", [], "", { praemienVerlauf: [{ jahr: 2026, total: 900 }] });
+  const k = kennzahlen([a, b, c], "2026-12-17"); assert.equal(k.diesesJahr - k.vorjahr, 20); assert.equal(k.vergleichbar, 2);
+});
+
+await test("Cockpit zeigt dieselben Fristen wie die Ansicht Fristen", () => {
+  const k = kennzahlen([kvg("max", ["Max Muster"], "sistiert")], "2026-10-01", { katalog: katalogStd });
+  assert.equal(k.naechste.length, 1); assert.equal(k.naechste[0].datum, "2026-11-30");
+});
+
+await test("Kündigungsfrist in Tagen, Wochen, Worten; Unlesbares ist unsicher", () => {
+  assert.deepEqual([leseFrist("30 Tage"), leseFrist("6 Wochen"), leseFrist("drei Monate"), leseFrist("1 Jahr"), leseFrist("laut AVB")], [{ tage: 30 }, { tage: 42 }, { monate: 3 }, { monate: 12 }, null]);
+  const p = { ...kvg("h", [], ""), beginn: "2020-01-01", bausteine: [{ sparte: "hausrat", deckungen: [] }], kuendigung: { vertraglicheFrist: "30 Tage" } };
+  const k = kuendigung(p, katalogStd, "2026-12-17"); assert.equal(k.spaetestens, "2027-12-01"); assert.equal(k.sicherheit, "sicher");
+  const u = kuendigung({ ...p, kuendigung: { vertraglicheFrist: "laut AVB" } }, katalogStd, "2026-12-17");
+  assert.equal(u.sicherheit, "unsicher"); assert.match(u.hinweise[0], /nicht lesbar/);
+});
+
+await test("Unbekannter Status und unbekannte Periode werden gemeldet", () => {
+  const h = dateiHinweise({ policen: [kvg("a", [], "", { status: "Aktiv" }), kvg("b", [], "", { praemie: { total: 1, periode: "woche" } })], fehler: [{ datei: "offerten/x/offerte.json", text: "defekt" }] });
+  assert.equal(h.length, 3); assert.match(h[1].text, /Aktiv/);
+});
+
+await test("Doppeldeckung: Klauseln und KVG mit Zusatz zählen nicht", () => {
+  const e = (sparte, personen = ["Max"]) => ({ sparte, police: { versichertePersonen: personen } });
+  const klausel = katalogStd.risiken.find((r) => r.id.startsWith("klausel_"));
+  assert.equal(doppelAnzahl([e("hausrat"), e("auto")], klausel, katalogStd), 1);
+  assert.equal(doppelAnzahl([e("kk_grund"), e("kk_zusatz")], { id: "x" }, katalogStd), 1);
+  assert.equal(doppelAnzahl([e("kk_grund"), e("kk_zusatz"), e("kk_zusatz")], { id: "x" }, katalogStd), 2);
+  assert.equal(doppelAnzahl([e("kk_zusatz"), e("reise")], { id: "x" }, katalogStd), 2);
+});
+
+await test("Prämienerhöhung unter der Schwelle nur als Info", () => {
+  const p = kvg("a", ["Max Muster"], "", { praemienVerlauf: [{ jahr: 2025, total: 1000 }, { jahr: 2026, total: 1012 }] });
+  const stufeBei = (s) => befundeFuer([p], profilMuster, s == null ? {} : { praemienSchwelle: s }).find((b) => b.regel === "G-PRAEMIE-ERHOEHT").stufe;
+  assert.equal(stufeBei(null), "blau"); assert.equal(stufeBei(1), "orange");
+});
+
+await test("Fundstelle nachtragen macht die Deckung sicher, bestätigt ohne Fundstelle ist erledigt", () => {
+  const p = kvg("a", [], ""); p.bausteine[0].deckungen = [{ risiko: "x", status: "gedeckt", sicherheit: "unsicher", quelle: null, bestaetigt: false }];
+  assert.equal(kennzahlen([p]).offen.length, 1);
+  assert.equal(kennzahlen([bestaetigeDeckung(p, 0, 0).police]).offen.length, 0);
+  const d = aendereDeckung(p, 0, 0, { quelle: { dokument: "avb.pdf", seite: 3, ziffer: "B1", zitat: "" } }).police.bausteine[0].deckungen[0];
+  assert.equal(d.sicherheit, "sicher"); assert.equal(d.quelle.seite, 3);
+  assert.equal(aendereDeckung(p, 0, 0, { summe: 5 }).police.bausteine[0].deckungen[0].sicherheit, "unsicher");
+});
+
+await test("Schwärzung: Krankenkassenkarte (20 Stellen) und AHV-Nr. ohne Abstand", () => {
+  const karte = "80756" + "0".repeat(14) + "1", ahv = "756" + "1234567897";
+  for (const t of [karte, karte.replace(/(\d{5})(?=\d)/g, "$1 "), "Nr" + karte, "AHV" + ahv]) assert.ok(!/\d{4}/.test(redact(t).text), redact(t).text);
+  assert.ok(redact("Police 12.345.678").text.includes("12.345.678"));
+});
+
+await test("Backup-Erinnerung nach 30 Tagen", () => {
+  assert.match(backupHinweis(null), /Noch kein/); assert.equal(backupHinweis({ backup: { letztes: "2026-12-01" } }, "2026-12-22"), null);
+  assert.match(backupHinweis({ backup: { letztes: "2026-10-01" } }, "2026-12-22"), /vor 82 Tagen/);
+});
+
+await test("Service Worker: Dateiliste ist aktuell (node scripts/sw-dateien.mjs)", async () => {
+  const ist = (await readFile(new URL("sw-dateien.js", APP), "utf8")).replace(/\r/g, "");
+  assert.equal(ist, swDateien(new URL("../app", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")));
+});
+
+await test("Fotos im Eingang: Status, Duplikat, Auftrag", async () => {
+  const h = createMockHost({ "_eingang/a.jpg": "bild", "_eingang/b.PNG": "bild", "_eingang/c.heic": "x" });
+  const pruefe = () => pruefeEingang(h, { extrahiere: () => { throw new Error("nie"); } });
+  for (let i = 0; i < 2; i++) assert.deepEqual((await pruefe()).map((e) => e.status), ["foto", "duplikat", "heic"]);
+  const t = auftragEinlesen(await pruefe()); assert.match(t, /_eingang\/a\.jpg \(FOTO/); assert.ok(!t.includes("b.PNG") && !t.includes("undefined"));
+});
+
+await test("Belege: aus Eingang, freier Name, Papierkorb", async () => {
+  const h = createMockHost({ "_eingang/foto.jpg": "eins" });
+  let f = await speichereFall(h, neuerFall({ titel: "Velo", datum: "2026-12-01", sachverhalt: "weg" }));
+  f = await belegAusEingang(h, f, "foto.jpg", "Schloss"); f = await belegHinzufuegen(h, f, "foto.jpg", new Uint8Array([1]));
+  assert.deepEqual((await listeBelege(h, f)).map((b) => [b.datei, b.beschreibung, b.art]), [["foto-2.jpg", "", "bild"], ["foto.jpg", "Schloss", "bild"]]);
+  assert.ok(!(await h.exists("_eingang/foto.jpg")));
+  f = await belegInPapierkorb(h, f, "foto-2.jpg"); assert.equal((await listeBelege(h, f)).length, 1); assert.equal(f.belege.length, 1);
+  assert.equal(await freierName(h, "x", "../..\\a:b.jpg"), "_.._a_b.jpg");
+});
+
+await test("Schadenmeldung: Wortlaut, Belegliste, Foto; nichts Internes; keine Simulation", () => {
+  const f = { ...neuerFall({ titel: "Velo", datum: "2026-12-01", sachverhalt: "Mein Velo war  weg 🚲." }), beurteilung: [{ policeId: "x", status: "INTERN" }] };
+  const jpeg = new Uint8Array([0xff, 0xd8, 0, 255, 0xff, 0xd9]);
+  const b = schadenmeldungPdf({ fall: f, belege: [{ datei: "foto.jpg", art: "bild", beschreibung: "Schloss", jpeg, breite: 800, hoehe: 600 }, { datei: "quittung.pdf", art: "pdf" }], heute: "2026-12-22" });
+  const s = Buffer.from(b).toString("latin1"), hx = (t) => Buffer.from(t, "latin1").toString("hex");
+  assert.ok(s.includes(hx("weg")) && s.includes(hx("quittung.pdf")) && !s.includes(hx("INTERN")));
+  assert.ok(s.includes("/DCTDecode /Length 6 >>\nstream\n\xff\xd8\x00\xff\xff\xd9\nendstream"));
+  const start = Number(s.match(/startxref\n(\d+)/)[1]); assert.equal(s.slice(start, start + 4), "xref");
+  assert.deepEqual(fehlendeZeichen(f), ["🚲"]);
+  assert.throws(() => schadenmeldungPdf({ fall: { ...f, art: "simulation" } }), /Simulation/);
 });
 
 console.log(`\n${n} Tests bestanden`);

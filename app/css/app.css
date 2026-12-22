@@ -219,3 +219,8 @@ table.fristen .warn{color:var(--orange);font-weight:600}
 .ampelkachel.stufe-leer span{font-style:italic}
 tr.bestwert td{background:light-dark(#e6f4ec,#132a1d)}
 table.eingabe input{max-width:160px}
+/* 0.11.0: breite Tabellen scrollen in sich statt die Seite zu verbreitern */
+@media(max-width:760px){main table:not(.matrix){display:block;overflow-x:auto}}
+.kpi small{font-size:13px}
+.box .list{margin:6px 0}
+main select{max-width:100%}

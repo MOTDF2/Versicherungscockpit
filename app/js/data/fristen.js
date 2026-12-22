@@ -18,7 +18,9 @@ export const plusJahre = (s, n) => plusMonate(s, 12 * n);
 export const tageBis = (s, heute = heuteIso()) => Math.round((D(s) - D(heute)) / 86400000);
 
 /** Letzter Tag, an dem die Kündigung eintreffen muss: (Termin + 1 Tag) − Frist − 1 Tag. 31.12. mit 3 Monaten → 30.09. */
-export function spaetestensEingang(termin, fristMonate) {
+export function spaetestensEingang(termin, frist) {
+  if (frist && typeof frist === "object") return frist.tage != null ? plusTage(termin, -frist.tage) : spaetestensEingang(termin, frist.monate);
+  const fristMonate = frist;
   return plusTage(plusMonate(plusTage(termin, 1), -fristMonate), -1);
 }
 
@@ -29,9 +31,15 @@ export function letzterArbeitstag(jahr, monat) {
   return iso(d);
 }
 
-export function fristMonate(text, standard = null) {
-  const m = String(text ?? "").match(/(\d+)\s*Monat/i);
-  return m ? Number(m[1]) : standard;
+const ZAHLWORT = { ein: 1, eine: 1, einen: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12 };
+
+/** Vertragliche Frist lesen: «3 Monate», «drei Monate», «30 Tage», «6 Wochen», «1 Jahr» → { monate } oder { tage }; nicht lesbar → null. */
+export function leseFrist(text) {
+  const m = String(text ?? "").toLowerCase().match(/(\d+|[a-zäöü]+)[\s-]*(monat|tag|woche|jahr)/);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : ZAHLWORT[m[1]];
+  if (!n) return null;
+  return { monat: { monate: n }, tag: { tage: n }, woche: { tage: 7 * n }, jahr: { monate: 12 * n } }[m[2]];
 }
 
 /** Kündigungsregel-ID für eine Police: Police vor Sparte; Spartenregel als Liste [{wenn, regel}] mit JSON-Logic auf die Baustein-Details. */
@@ -74,7 +82,9 @@ export function kuendigung(police, katalog, heute = heuteIso()) {
     }
   } else if (regel?.berechnung && !regel.berechnung.vertraglich && police.beginn) {
     // 2. VVG: Ende Versicherungsjahr; ab Vertragsjahr N (Art. 35a VVG); vertragliche Frist/Ablauf gehen vor, wenn günstiger
-    const frist = fristMonate(k.vertraglicheFrist, regel.berechnung.fristMonate);
+    const gelesen = leseFrist(k.vertraglicheFrist);
+    const frist = gelesen ?? { monate: regel.berechnung.fristMonate };
+    if (k.vertraglicheFrist && !gelesen) hinweise.unshift(`Vertragliche Frist «${k.vertraglicheFrist}» nicht lesbar – mit ${regel.berechnung.fristMonate} Monaten gerechnet, bitte prüfen.`);
     const ab = regel.berechnung.abVertragsjahr ?? 1;
     for (let n = 1; n <= 60; n++) {
       const ende = plusTage(plusJahre(police.beginn, n), -1);
@@ -82,7 +92,7 @@ export function kuendigung(police, katalog, heute = heuteIso()) {
       if (n < ab && !vertraglich) continue;
       const sp = spaetestensEingang(ende, frist);
       if (sp < heute) continue;
-      kandidaten.push({ termin: ende, spaetestens: sp, grundlage: vertraglich && n < ab ? "Vertragsablauf laut Police" : `Regel ${regel.titel}`, sicherheit: k.vertraglicheFrist ? "sicher" : "unsicher" });
+      kandidaten.push({ termin: ende, spaetestens: sp, grundlage: vertraglich && n < ab ? "Vertragsablauf laut Police" : `Regel ${regel.titel}`, sicherheit: gelesen ? "sicher" : "unsicher" });
       break;
     }
   }

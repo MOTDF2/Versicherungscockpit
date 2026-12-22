@@ -56,7 +56,7 @@ export async function render(app) {
       el("label", {}, "Jahr ", el("select", { onchange: (e) => { zustand.jahr = Number(e.target.value); route(); } }, ...jahre.map((j) => el("option", { value: j, selected: j === zustand.jahr }, String(j))))),
       button("CSV herunterladen", async () => { herunterladen(auszugCsv(a, spartenName), `Praemien-${a.jahr}.csv`, "text/csv;charset=utf-8"); await log(app.host, "hand", "auszug.csv", `Praemien-${a.jahr}.csv`, chf(a.total)); }, { sec: true }),
       button("PDF herunterladen", async () => { herunterladen(auszugPdf(a), `Praemien-${a.jahr}.pdf`, "application/pdf"); await log(app.host, "hand", "auszug.pdf", `Praemien-${a.jahr}.pdf`, chf(a.total)); }, { sec: true })),
-    a.zeilen.length ? el("table", { className: "stack" },
+    a.zeilen.length ? el("div", { className: "scroll" }, el("table", { className: "stack" },
       el("thead", {}, el("tr", {}, ...["Kategorie", "Versicherer", "Policen-Nr.", "Sparten", "Prämie", "Grundlage"].map((h) => el("th", {}, h)))),
       el("tbody", {}, ...a.zeilen.map((r) => el("tr", {},
         el("td", {}, KATEGORIE[r.kategorie] ?? r.kategorie), el("td", {}, r.versicherer), el("td", {}, r.policeNr || "–"),
@@ -64,7 +64,7 @@ export async function render(app) {
         el("td", { className: "muted" }, r.quelle + (r.aufgeteilt ? ", aufgeteilt nach Bausteinen" : "")))),
         ...Object.entries(a.summen).map(([k, s]) => el("tr", { className: "summe" }, el("td", {}, "Summe " + (KATEGORIE[k] ?? k)), el("td", {}), el("td", {}), el("td", {}), el("td", { className: "zahl" }, chf(s)), el("td", {}))),
         el("tr", { className: "summe" }, el("td", {}, el("strong", {}, "Total")), el("td", {}), el("td", {}), el("td", {}), el("td", { className: "zahl" }, el("strong", {}, chf(a.total))), el("td", {}))))
-      : el("p", { className: "muted" }, `Für ${zustand.jahr} sind keine Prämien erfasst.`),
+      ) : el("p", { className: "muted" }, `Für ${zustand.jahr} sind keine Prämien erfasst.`),
     el("p", { className: "muted" }, "Die Einteilung folgt dem Feld steuerKategorie der Sparte. Ob und wie viel abzugsfähig ist, regelt die kantonale Wegleitung; massgebend sind die Bescheinigungen der Versicherer. Der Auszug wird nur heruntergeladen, nicht in den Exportordner gelegt."),
   ];
 }

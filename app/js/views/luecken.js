@@ -1,6 +1,6 @@
 // M6 Lücken und Profil: Befunde, Profil-Assistent, Lebensereignis-Check.
 import { el, button, meldung } from "../util/dom.js";
-import { writeJson } from "../data/store.js";
+import { speichereProfil } from "../data/profil.js";
 import { heuteIso } from "../util/format.js";
 import { PROFIL_STANDARD } from "../data/ordner.js";
 import { datenNeuLaden, route, spartenName } from "../main.js";
@@ -10,11 +10,6 @@ import { bereicheDesBefunds } from "../data/lebensbereiche.js";
 
 let ereignis = "";
 
-const zahl = (id) => { const v = document.getElementById(id)?.value.trim(); return v === "" || v == null ? null : Number(v); };
-const text = (id) => document.getElementById(id)?.value.trim() ?? "";
-const janein = (id) => { const v = document.getElementById(id)?.value; return v === "ja" ? true : v === "nein" ? false : null; };
-const liste = (id) => text(id).split(",").map((s) => s.trim()).filter(Boolean);
-
 function feld(label, input) { return el("label", { className: "feld" }, label, input); }
 function inputZahl(id, wert, min = 0) { return el("input", { type: "number", id, min, step: 1, value: wert ?? "" }); }
 function inputText(id, wert, ph = "") { return el("input", { type: "text", id, value: wert ?? "", placeholder: ph }); }
@@ -22,27 +17,31 @@ function auswahl(id, wert, optionen) { return el("select", { id }, ...optionen.m
 const JN = (w) => (w === true ? "ja" : w === false ? "nein" : "");
 const JN_OPT = [["", "unbekannt"], ["ja", "ja"], ["nein", "nein"]];
 
-function personenEditor(personen) {
+function personenEditor(personen, uvgIch) {
   const tbody = el("tbody");
   const zeile = (p = {}) => {
+    const uvg = p.uvgNichtberufsunfall ?? (p.rolle === "ich" ? uvgIch : null);
     const tr = el("tr", { className: "person" },
       el("td", {}, el("input", { type: "text", className: "p-name", value: p.name ?? "", "aria-label": "Name oder Bezeichnung" })),
       el("td", {}, el("select", { className: "p-rolle", "aria-label": "Rolle" }, ...[["ich", "ich"], ["partner", "Partner/in"], ["kind", "Kind"]].map(([v, t]) => el("option", { value: v, selected: v === p.rolle }, t)))),
       el("td", {}, el("input", { type: "number", className: "p-jahr", min: 1900, max: 2100, value: p.geburtsjahr ?? "", "aria-label": "Geburtsjahr" })),
-      el("td", {}, el("button", { type: "button", className: "sec klein", onclick: () => tr.remove() }, "entfernen")));
+      el("td", {}, el("select", { className: "p-uvg", "aria-label": "Unfall über Arbeitgeber versichert" }, ...JN_OPT.map(([v, t]) => el("option", { value: v, selected: v === JN(uvg) }, t)))),
+      el("td", {}, el("button", { type: "button", className: "sec klein", onclick: () => { tr.dispatchEvent(new Event("input", { bubbles: true })); tr.remove(); } }, "entfernen")));
+    tr.person = p; // weitere Angaben (z. B. vom Skill) beim Speichern behalten
     tbody.append(tr);
   };
   (personen.length ? personen : [{ rolle: "ich" }]).forEach(zeile);
   return el("div", {},
-    el("table", { className: "personen" }, el("thead", {}, el("tr", {}, ...["Name/Bezeichnung", "Rolle", "Geburtsjahr", ""].map((h) => el("th", {}, h)))), tbody),
-    el("button", { type: "button", className: "sec klein", onclick: () => zeile({ rolle: "kind" }) }, "Person hinzufügen"));
+    el("div", { className: "scroll" }, el("table", { className: "personen" }, el("thead", {}, el("tr", {}, ...["Name/Bezeichnung", "Rolle", "Geburtsjahr", "Unfall über Arbeitgeber", ""].map((h) => el("th", {}, h)))), tbody)),
+    el("p", { className: "muted" }, "«Unfall über Arbeitgeber» = UVG-Nichtberufsunfall, ab 8 Arbeitsstunden pro Woche beim gleichen Arbeitgeber. Namen gleich schreiben wie in den Policen, sonst sind Prüfungen je Person nicht möglich."),
+    el("button", { type: "button", className: "sec klein", onclick: (e) => { zeile({ rolle: "kind" }); e.target.dispatchEvent(new Event("input", { bubbles: true })); } }, "Person hinzufügen"));
 }
 
 function profilFormular(app) {
   const p = { ...PROFIL_STANDARD, ...(app.profil ?? {}) };
   const w = p.wohnen ?? {}, e = p.erwerb ?? {}, m = p.mobilitaet ?? {}, r = p.reisen ?? {}, b = p.besonderes ?? {};
   const form = el("form", { className: "profil", onsubmit: (ev) => ev.preventDefault() },
-    el("fieldset", {}, el("legend", {}, "Haushalt"), personenEditor(p.haushalt?.personen ?? [])),
+    el("fieldset", {}, el("legend", {}, "Haushalt"), personenEditor(p.haushalt?.personen ?? [], e.uvgNichtberufsunfall)),
     el("fieldset", {}, el("legend", {}, "Wohnen"),
       feld("Wohnform", auswahl("w-art", w.art, [["", "–"], ["miete", "Miete"], ["eigentum", "Eigentum"]])),
       feld("Kanton", inputText("w-kanton", w.kanton, "z. B. ZH")),
@@ -50,7 +49,6 @@ function profilFormular(app) {
       el("p", { className: "muted" }, el("a", { href: "#rechner" }, "Neuwert mit dem Hausrat-Rechner schätzen"))),
     el("fieldset", {}, el("legend", {}, "Erwerb"),
       feld("Status", auswahl("e-status", e.status, [["", "–"], ["angestellt", "angestellt"], ["selbstaendig", "selbständig"], ["ohne", "ohne Erwerb"], ["pensioniert", "pensioniert"]])),
-      feld("UVG-Nichtberufsunfall über Arbeitgeber (ab 8 Std./Woche)", auswahl("e-uvg", JN(e.uvgNichtberufsunfall), JN_OPT)),
       feld("Kollektives Krankentaggeld über Arbeitgeber", auswahl("e-ktg", JN(e.kollektivTaggeld), JN_OPT))),
     el("fieldset", {}, el("legend", {}, "Mobilität"),
       feld("Autos", inputZahl("m-autos", m.autos)), feld("Motorräder", inputZahl("m-motorraeder", m.motorraeder)),
@@ -65,22 +63,36 @@ function profilFormular(app) {
       feld("Hobbys (mit Komma trennen)", inputText("b-hobbys", (b.hobbys ?? []).join(", "))),
       feld("Online-Einkäufe", auswahl("b-online", b.onlineEinkaeufe, [["", "–"], ["selten", "selten"], ["gelegentlich", "gelegentlich"], ["haeufig", "häufig"]]))),
     el("div", { className: "row" }, button("Profil speichern", async () => {
-      const personen = [...document.querySelectorAll("tr.person")].map((tr) => ({
-        name: tr.querySelector(".p-name").value.trim(), rolle: tr.querySelector(".p-rolle").value,
-        geburtsjahr: tr.querySelector(".p-jahr").value ? Number(tr.querySelector(".p-jahr").value) : null })).filter((x) => x.name || x.rolle);
-      const neu = {
-        ...p, schemaVersion: 1,
-        haushalt: { personen },
-        wohnen: { ...w, art: text("w-art") || null, kanton: text("w-kanton"), hausratNeuwertChf: zahl("w-neuwert") },
-        erwerb: { ...e, status: text("e-status") || null, uvgNichtberufsunfall: janein("e-uvg"), kollektivTaggeld: janein("e-ktg") },
-        mobilitaet: { autos: zahl("m-autos") ?? 0, motorraeder: zahl("m-motorraeder") ?? 0, velos: zahl("m-velos") ?? 0, eBikes: zahl("m-ebikes") ?? 0, fremdeFahrzeugeLenken: janein("m-fremd") ?? false },
-        reisen: { proJahr: zahl("r-anzahl") ?? 0, ausserhalbEuropa: janein("r-welt") ?? false },
-        besonderes: { ...b, haustiere: liste("b-tiere"), wertsachenChf: zahl("b-wert"), hobbys: liste("b-hobbys"), onlineEinkaeufe: text("b-online") || null },
-        geaendert: heuteIso(),
-      };
-      await writeJson(app.host, "_system/profil.json", neu, { wer: "hand", aktion: "profil.geaendert" });
+      const jetzt = lesen(), neu = { ...PROFIL_STANDARD, ...(app.profil ?? {}), schemaVersion: 1, geaendert: heuteIso() };
+      // Nur geänderte Abschnitte schreiben; der Rest bleibt, wie er in der Datei steht (z. B. vom Skill ergänzt)
+      for (const k of Object.keys(jetzt)) neu[k] = JSON.stringify(jetzt[k]) === JSON.stringify(anfang[k]) ? roh?.[k] ?? jetzt[k] : jetzt[k];
+      await speichereProfil(app.host, roh, neu);
       await datenNeuLaden(); await route(); meldung("Profil gespeichert, Befunde neu berechnet.", "ok");
     })));
+
+  const roh = app.profil; // Stand beim Anzeigen
+  const q = (id) => form.querySelector("#" + id);
+  const zahl = (id) => (q(id).value.trim() === "" ? null : Number(q(id).value));
+  const text = (id) => q(id).value.trim();
+  const wahr = (v) => (v === "ja" ? true : v === "nein" ? false : null);
+  const janein = (id) => wahr(q(id).value);
+  const liste = (id) => text(id).split(",").map((s) => s.trim()).filter(Boolean);
+  const lesen = () => {
+      const personen = [...form.querySelectorAll("tr.person")].map((tr) => ({ ...tr.person,
+        name: tr.querySelector(".p-name").value.trim(), rolle: tr.querySelector(".p-rolle").value,
+        geburtsjahr: tr.querySelector(".p-jahr").value ? Number(tr.querySelector(".p-jahr").value) : null,
+        uvgNichtberufsunfall: wahr(tr.querySelector(".p-uvg").value) })).filter((x) => x.name || x.rolle);
+      const ich = personen.find((x) => x.rolle === "ich");
+      return {
+        haushalt: { ...p.haushalt, personen },
+        wohnen: { ...w, art: text("w-art") || null, kanton: text("w-kanton"), hausratNeuwertChf: zahl("w-neuwert") },
+        erwerb: { ...e, status: text("e-status") || null, uvgNichtberufsunfall: ich ? ich.uvgNichtberufsunfall : e.uvgNichtberufsunfall ?? null, kollektivTaggeld: janein("e-ktg") },
+        mobilitaet: { ...m, autos: zahl("m-autos") ?? 0, motorraeder: zahl("m-motorraeder") ?? 0, velos: zahl("m-velos") ?? 0, eBikes: zahl("m-ebikes") ?? 0, fremdeFahrzeugeLenken: janein("m-fremd") ?? false },
+        reisen: { ...r, proJahr: zahl("r-anzahl") ?? 0, ausserhalbEuropa: janein("r-welt") ?? false },
+        besonderes: { ...b, haustiere: liste("b-tiere"), wertsachenChf: zahl("b-wert"), hobbys: liste("b-hobbys"), onlineEinkaeufe: text("b-online") || null },
+      };
+  };
+  const anfang = lesen();
   return form;
 }
 

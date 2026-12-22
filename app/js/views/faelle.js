@@ -7,6 +7,12 @@ import { ladeFaelle, fallInPapierkorb, neuerFall, speichereFall, mitVerlauf, che
 import { zurPolice } from "./befund.js";
 import { kopiereMitVorschau } from "../util/kopieren.js";
 import { kurzname } from "../util/versicherer.js";
+import { listeBelege, belegHinzufuegen, belegBeschreiben, belegInPapierkorb } from "../data/belege.js";
+import { schadenmeldungPdf, fehlendeZeichen } from "../export/schadenmeldung.js";
+import { alsJpeg } from "../util/bild.js";
+import { mimeTyp, groesseText } from "../util/datei.js";
+import { herunterladen } from "../util/kopieren.js";
+import { log } from "../data/store.js";
 
 const filter = { art: "" };
 const betrag = (n) => (n == null ? "–" : chf(n));
@@ -14,7 +20,8 @@ const fundstelle = (q) => (q ? [q.dokument, q.seite && "S. " + q.seite, q.ziffer
 const zeige = (id) => { if (id) sessionStorage.setItem("vc-fall", id); else sessionStorage.removeItem("vc-fall"); route(); };
 
 async function sichern(app, alt, neu, aktion, details) {
-  await speichereFall(app.host, neu, { wer: "hand", aktion, details, alt });
+  try { await speichereFall(app.host, neu, { wer: "hand", aktion, details, alt }); await datenNeuLaden(); }
+  catch (e) { if (!e.message.startsWith("KONFLIKT")) throw e; await datenNeuLaden(); await route(); meldung(e.message + " Der neue Stand ist jetzt geladen.", "rot"); return; }
   await route();
   meldung("Gespeichert" + (details ? ": " + details : ""), "ok");
 }
@@ -42,6 +49,7 @@ async function erfassen(app, art, faelle) {
     betroffenePersonen: w.personen ? w.personen.split(",").map((s) => s.trim()).filter(Boolean) : [], schaetzungChf: w.schaetzungChf, risiko: w.risiko || null },
   faelle.map((f) => f.id));
   await speichereFall(app.host, fall, { wer: "hand", aktion: "fall.erfasst", details: fall.titel });
+  await datenNeuLaden();
   zeige(fall.id);
 }
 
@@ -59,7 +67,55 @@ function kopierKnopf(text, label = "Kopieren") {
   return button(label, async (b) => { await navigator.clipboard.writeText(text); b.textContent = "Kopiert"; }, { sec: true, klein: true });
 }
 
-function detail(app, f) {
+/** Schadenmeldung als PDF: Police wählen, Fotos einbetten, herunterladen. */
+async function paketErstellen(app, f) {
+  const aktiv = app.policen.filter((p) => p.status === "aktiv"), belege = await listeBelege(app.host, f);
+  const name = (p) => `${kurzname(p.versicherer) ?? p.id}${p.policeNr ? " " + p.policeNr : ""} (${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(", ")})`;
+  const fehlen = fehlendeZeichen(f);
+  const w = await dialog({ titel: "Schadenmeldungs-Paket", ok: "PDF erstellen",
+    text: `Enthält Angaben zum Fall, Sachverhalt und Ergänzungen im Wortlaut, beantwortete Rückfragen und ${belege.length} Beleg(e). Fotos werden eingefügt (ohne Standortdaten), PDFs nur aufgelistet. Beurteilung und Verlauf bleiben draussen.\n\n${REDLICHKEIT}${fehlen.length ? `\n\nAchtung: Diese Zeichen kann das PDF nicht darstellen, sie erscheinen als «?»: ${fehlen.join(" ")}` : ""}`,
+    felder: [{ key: "police", label: "Police", typ: "auswahl", wert: f.beurteilung?.find((b) => b.policeId)?.policeId ?? "", optionen: [["", "– ohne –"], ...aktiv.map((p) => [p.id, name(p)])] }] });
+  if (!w) return;
+  const police = aktiv.find((p) => p.id === w.police) ?? null, nichtLesbar = [];
+  for (const b of belege) if (b.art === "bild") {
+    try { Object.assign(b, await alsJpeg(await app.host.readBytes(b.pfad), mimeTyp(b.datei))); } catch (e) { console.warn(b.datei, e); nichtLesbar.push(b.datei); }
+  }
+  const betroffen = (f.beurteilung ?? []).filter((b) => b.policeId === police?.id).map((b) => b.baustein);
+  const sparten = [...new Set(betroffen.length ? betroffen : (police?.bausteine ?? []).map((b) => b.sparte))].filter(Boolean).map(spartenName);
+  herunterladen(schadenmeldungPdf({ fall: f, police, belege, sparten }), `Schadenmeldung-${f.id}.pdf`, "application/pdf");
+  await log(app.host, "hand", "schadenmeldung.pdf", `faelle/${f.id}`, `${belege.length} Beleg(e)`);
+  const separat = belege.filter((b) => !b.jpeg).map((b) => b.datei);
+  meldung(`PDF heruntergeladen. Vor dem Senden prüfen und unterschreiben.${separat.length ? ` Separat beilegen: ${separat.join(", ")}.` : ""}${nichtLesbar.length ? ` Nicht als Bild lesbar: ${nichtLesbar.join(", ")}.` : ""}`, nichtLesbar.length ? "rot" : "ok");
+}
+
+function belegAbschnitt(app, f, belege) {
+  const neu = async (text) => { await datenNeuLaden(); await route(); meldung(text, "ok"); };
+  const wahl = el("input", { type: "file", multiple: true, accept: ".pdf,.jpg,.jpeg,.png,.webp", hidden: true });
+  wahl.addEventListener("change", async () => {
+    let fall = f, n = 0;
+    try { for (const d of wahl.files) { fall = await belegHinzufuegen(app.host, fall, d.name, new Uint8Array(await d.arrayBuffer())); n++; } if (n) await neu(`${n} Beleg(e) kopiert. Beschreibung ergänzen.`); }
+    catch (e) { console.error(e); meldung(e.message, "rot"); }
+  });
+  return [
+    el("h2", {}, `Belege (${belege.length})`),
+    belege.length ? el("div", { className: "scroll" }, el("table", { className: "stack" },
+      el("thead", {}, el("tr", {}, ...["Datei", "Beschreibung", "Grösse", ""].map((h) => el("th", {}, h)))),
+      el("tbody", {}, ...belege.map((b) => el("tr", {}, el("td", {}, b.datei), el("td", {}, b.beschreibung || "–"), el("td", {}, groesseText(b.groesse)),
+        el("td", {}, el("div", { className: "row" },
+          button("ansehen", async () => window.open(await app.host.blobUrl(b.pfad, mimeTyp(b.datei)), "_blank", "noopener"), { sec: true, klein: true }),
+          button("beschreiben", async () => {
+            const w = await dialog({ titel: "Beleg beschreiben", text: b.datei, ok: "Speichern", felder: [{ key: "t", label: "Beschreibung", typ: "text", wert: b.beschreibung }] });
+            if (w) { await belegBeschreiben(app.host, f, b.datei, w.t); await neu("Beschreibung gespeichert."); }
+          }, { sec: true, klein: true }),
+          button("in Papierkorb", async () => {
+            if (!(await dialog({ titel: "Beleg entfernen?", text: `«${b.datei}» wird nach _papierkorb/ im Datenordner verschoben. Nichts wird endgültig gelöscht.`, ok: "Verschieben", gefahr: true }))) return;
+            await belegInPapierkorb(app.host, f, b.datei); await neu("Beleg in den Papierkorb verschoben.");
+          }, { sec: true, klein: true })))))))) : el("p", { className: "muted" }, "Noch keine Belege. Dateien hinzufügen oder im Eingang «zu Fall legen»."),
+    el("div", { className: "row" }, button("Belege hinzufügen", () => wahl.click(), { sec: true, klein: true }), wahl),
+  ];
+}
+
+function detail(app, f, belege) {
   const sim = f.art === "simulation";
   const out = [
     el("p", {}, el("a", { href: "#faelle", onclick: (e) => { e.preventDefault(); zeige(null); } }, "← alle Fälle")),
@@ -147,12 +203,13 @@ function detail(app, f) {
   else if (!f.risiko && !f.beurteilung?.length) out.push(el("p", { className: "muted" }, "Für Vorschläge ein Hauptrisiko wählen oder die Beurteilung im Chat machen lassen."));
 
   if (!sim) {
+    out.push(...belegAbschnitt(app, f, belege));
     // Meldung
     out.push(el("h2", {}, "Schadenmeldung"));
     out.push(el("dl", { className: "facts" }, ...[["An", f.meldung?.an], ["Gemeldet am", datum(f.meldung?.gemeldetAm)], ["Schaden-Nr.", f.meldung?.schadenNr]]
       .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v || "–")])));
     if (f.meldung?.entwurf) out.push(el("p", { className: "muted" }, "Entwurf (vom Skill, vor dem Senden selbst prüfen):"), el("pre", { className: "entwurf" }, f.meldung.entwurf), el("div", { className: "row" }, kopierKnopf(f.meldung.entwurf, "Entwurf kopieren")));
-    out.push(el("div", { className: "row" }, button("Meldung erfassen", async () => {
+    out.push(el("div", { className: "row" }, button("Schadenmeldung als PDF", () => paketErstellen(app, f), { klein: true }), button("Meldung erfassen", async () => {
       const w = await dialog({ titel: "Meldung erfassen", ok: "Speichern", felder: [
         { key: "an", label: "Gemeldet an", typ: "text", wert: f.meldung?.an }, { key: "gemeldetAm", label: "Gemeldet am", typ: "datum", wert: f.meldung?.gemeldetAm },
         { key: "schadenNr", label: "Schaden-Nr.", typ: "text", wert: f.meldung?.schadenNr }] });
@@ -188,7 +245,7 @@ function detail(app, f) {
 
   out.push(el("h2", {}, "Verlauf"));
   out.push(el("ul", { className: "list" }, ...(f.verlauf ?? []).map((v) => el("li", {}, `${datum(v.datum)}: ${v.text}`))));
-  out.push(el("p", { className: "muted" }, `Ordner: faelle/${f.id} · Belege nach faelle/${f.id}/belege/ legen.`));
+  out.push(el("p", { className: "muted" }, `Ordner: faelle/${f.id}`));
   out.push(el("div", { className: "row ende" }, button(sim ? "Simulation löschen" : "Fall löschen", () => loeschen(app, f), { sec: true, klein: true })));
   return out;
 }
@@ -197,7 +254,7 @@ export async function render(app) {
   const { faelle, fehler } = await ladeFaelle(app.host);
   const gewaehlt = sessionStorage.getItem("vc-fall");
   const f = gewaehlt && faelle.find((x) => x.id === gewaehlt);
-  if (f) return detail(app, f);
+  if (f) return detail(app, f, await listeBelege(app.host, f));
 
   const liste = faelle.filter((x) => !filter.art || x.art === filter.art);
   return [

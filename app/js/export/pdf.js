@@ -26,6 +26,9 @@ export function kodiere(text) {
   return out;
 }
 
+/** Zeichen, die kodiere() durch «?» ersetzen müsste (ohne Doppelte). */
+export const nichtDarstellbar = (text) => [...new Set([...String(text ?? "").normalize("NFC")].filter((c) => !/[?\r\n\t]/.test(c) && kodiere(c)[0] === 0x3f))];
+
 export function breite(text, groesse, fett = false) {
   const t = BREITEN[fett ? "fett" : "normal"];
   return kodiere(text).reduce((s, b) => s + (t[b - 32] ?? 556), 0) * groesse / 1000;
@@ -61,7 +64,7 @@ export const A4 = { breite: 595.28, hoehe: 841.89 };
 /** Dokument mit Fluss-Layout: Cursor von oben nach unten, neue Seite bei Überlauf. */
 export class PdfDokument {
   constructor({ rand = 42, titel = "" } = {}) {
-    this.rand = rand; this.titel = titel; this.seiten = []; this.neueSeite();
+    this.rand = rand; this.titel = titel; this.seiten = []; this.bilder = []; this.neueSeite();
   }
   get nutzbreite() { return A4.breite - 2 * this.rand; }
   neueSeite() { this.ops = []; this.seiten.push(this.ops); this.y = A4.hoehe - this.rand; }
@@ -78,6 +81,12 @@ export class PdfDokument {
     for (const z of zeilen) { this.platz(lh); this.y -= lh; this.text((x ?? this.rand) + einzug, this.y + groesse * 0.22, z, { groesse, fett, farbe: f }); }
     this.y -= abstand;
     return zeilen.length;
+  }
+  /** JPEG (RGB) im Fluss einfügen: pxB × pxH Pixel, gezeichnet in b × h Punkten. */
+  bild(jpeg, pxB, pxH, b, h) {
+    this.platz(h); this.y -= h;
+    this.bilder.push({ jpeg, pxB, pxH });
+    this.ops.push(`q ${zahl(b)} 0 0 ${zahl(h)} ${zahl(this.rand)} ${zahl(this.y)} cm /B${this.bilder.length} Do Q`);
   }
   abstand(h) { this.y -= h; }
   trennlinie() { this.platz(6); this.y -= 3; this.linie(this.rand, this.y, A4.breite - this.rand, this.y); this.y -= 3; }
@@ -124,11 +133,16 @@ export class PdfDokument {
     const katalog = add(null), seitenBaum = add(null);
     const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
     const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    const bilder = this.bilder.map(({ jpeg, pxB, pxH }, i) => {
+      let s = ""; for (let k = 0; k < jpeg.length; k += 8192) s += String.fromCharCode(...jpeg.subarray(k, k + 8192));
+      return `/B${i + 1} ${add(`<< /Type /XObject /Subtype /Image /Width ${pxB} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n${s}\nendstream`)} 0 R`;
+    });
+    const xobj = bilder.length ? ` /XObject << ${bilder.join(" ")} >>` : "";
     const kids = [];
     for (const ops of this.seiten) {
       const inhalt = ops.join("\n");
       const c = add(`<< /Length ${inhalt.length} >>\nstream\n${inhalt}\nendstream`);
-      kids.push(add(`<< /Type /Page /Parent ${seitenBaum} 0 R /MediaBox [0 0 ${A4.breite} ${A4.hoehe}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`));
+      kids.push(add(`<< /Type /Page /Parent ${seitenBaum} 0 R /MediaBox [0 0 ${A4.breite} ${A4.hoehe}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xobj} >> /Contents ${c} 0 R >>`));
     }
     obj[katalog - 1] = `<< /Type /Catalog /Pages ${seitenBaum} 0 R >>`;
     obj[seitenBaum - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;

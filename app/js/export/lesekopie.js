@@ -4,7 +4,7 @@ import { chf, datum, heuteIso, esc } from "../util/format.js";
 import { kuendigung } from "../data/fristen.js";
 import { kurzname } from "../util/versicherer.js";
 import { notfallInhalt, ohneBetraege } from "./notfallblatt.js";
-import { jahresPraemie } from "../data/kennzahlen.js";
+import { jahresPraemie } from "../util/periode.js";
 
 const STATUS = { gedeckt: "gedeckt", teilweise: "teilweise", nicht_gedeckt: "nicht gedeckt", bedingt: "bedingt", unklar: "unklar" };
 const STUFE = { rot: "Lücke/Pflicht", orange: "Doppelt/Sparen", gelb: "prüfen", blau: "Info" };

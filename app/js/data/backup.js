@@ -1,5 +1,15 @@
 // M14 Backup: Kopie des Datenordners in einen weiteren freigegebenen Ordner, Unterordner mit Datum im Namen.
-import { heuteIso } from "../util/format.js";
+import { heuteIso, datum } from "../util/format.js";
+import { tageBis } from "./fristen.js";
+
+export const BACKUP_NACH_TAGEN = 30;
+/** Hinweistext, wenn kein oder nur ein altes Backup bekannt ist (einstellungen.backup.letztes), sonst null. */
+export function backupHinweis(einstellungen, heute = heuteIso()) {
+  const l = einstellungen?.backup?.letztes;
+  if (!l) return "Noch kein Backup des Datenordners bekannt.";
+  const alt = -tageBis(l, heute);
+  return alt > BACKUP_NACH_TAGEN ? `Letztes Backup am ${datum(l)} (vor ${alt} Tagen).` : null;
+}
 
 /** Rekursiv kopieren (ohne Löschen im Ziel). fortschritt(n) wird je Datei aufgerufen. */
 export async function kopiereBaum(quelle, ziel, pfad = "", zielPfad = "", fortschritt = () => {}) {

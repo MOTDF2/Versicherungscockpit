@@ -1,3 +1,4 @@
+import { bausteinJahr } from "../util/periode.js";
 // Franchise-Rechner Grundversicherung (rein, testbar). Werte aus regeln.json → kostenbeteiligung (Quelle BAG).
 
 /** Regel aus dem Katalog (erste Kostenbeteiligungs-Regel). */
@@ -71,11 +72,10 @@ export function gruppeFuer(person, regel, jahr) {
 
 /** Aktive Grundversicherungen mit Franchise und Monatsprämie (aus dem Baustein, sonst aus der Police). */
 export function grundversicherungen(policen) {
-  const FAKTOR = { jaehrlich: 1, halbjaehrlich: 2, quartalsweise: 4, vierteljaehrlich: 4, monatlich: 12 };
   const out = [];
   for (const p of policen.filter((x) => x.status === "aktiv")) for (const b of p.bausteine ?? []) {
     if (b.sparte !== "kk_grund") continue;
-    const jahr = b.praemie != null ? +b.praemie : (p.bausteine.length === 1 && p.praemie?.total != null ? p.praemie.total * (FAKTOR[p.praemie.periode] ?? 1) : null);
+    const jahr = bausteinJahr(p, b);
     out.push({ policeId: p.id, versicherer: p.versicherer, personen: p.versichertePersonen ?? [], franchise: b.details?.franchise ?? null, modell: b.details?.modell ?? null, praemieMonat: jahr != null ? Math.round(jahr / 12 * 100) / 100 : null });
   }
   return out;

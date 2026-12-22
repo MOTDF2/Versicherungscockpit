@@ -2,12 +2,12 @@
 // Die App sagt nichts zur Abzugsfähigkeit; massgebend ist die Wegleitung des Kantons.
 import { heuteIso } from "../util/format.js";
 import { kurzname } from "../util/versicherer.js";
+import { jahresPraemie } from "../util/periode.js";
+export { jahresPraemie };
 
-export const PERIODE = { jaehrlich: 1, halbjaehrlich: 2, vierteljaehrlich: 4, monatlich: 12 };
 export const KATEGORIE = { krankenversicherung: "Krankenversicherung (Grund und Zusatz)", lebensversicherung: "Lebensversicherung", saeule_3a: "Säule 3a",
   ueber_lohn: "Über den Lohn abgerechnet", uebrige: "Übrige Versicherungen" };
 
-export const jahresPraemie = (p) => (p.praemie?.total != null ? Math.round(p.praemie.total * (PERIODE[p.praemie.periode] ?? 1) * 100) / 100 : null);
 
 /** Verlauf je Police: praemienVerlauf plus aktuelle Jahresprämie für das laufende Jahr (falls nicht erfasst). */
 export function verlauf(policen, heute = heuteIso()) {

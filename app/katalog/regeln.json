@@ -176,7 +176,9 @@
         "Franchise wechseln nur auf Beginn eines Kalenderjahres (BAG).",
         "Junge Erwachsene (19–25 Jahre): Versicherer können andere Franchisen anbieten (BAG).",
         "Spitalbeitrag CHF 15 pro Tag (nicht für Kinder, junge Erwachsene in Ausbildung bis 25 und bei Mutterschaft) – im Rechner nicht berücksichtigt.",
-        "Bei Mutterschaftsleistungen keine Kostenbeteiligung."
+        "Bei Mutterschaftsleistungen keine Kostenbeteiligung.",
+        "Bei bestimmten Medikamenten gilt ein erhöhter Selbstbehalt von 40 % statt 10 % – im Rechner nicht berücksichtigt (BAG).",
+        "Geplant: Der Bundesrat will die ordentliche Franchise auf CHF 400 erhöhen (Botschaft vom 04.12.2026). Noch nicht in Kraft, Datum offen."
       ],
       "quellen": [
         {
@@ -190,6 +192,14 @@
         {
           "titel": "ch.ch – Prämien der Krankenkasse",
           "url": "https://www.ch.ch/de/pramien-krankenkasse"
+        },
+        {
+          "titel": "BAG – Kostenbeteiligung",
+          "url": "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte"
+        },
+        {
+          "titel": "Bundesrat – Anpassungsmechanismus Mindestfranchise",
+          "url": "https://www.admin.ch/de/newnsb/W1xCVeRHX8ZR"
         }
       ],
       "stand": "2026-12",
@@ -241,7 +251,12 @@
     {
       "id": "G-PRAEMIE-ERHOEHT",
       "stufe": "orange",
-      "text": "Prämie erhöht. Bei Prämienerhöhung besteht oft ein ausserordentliches Kündigungsrecht – Frist laut AVB bzw. Mitteilung des Versicherers prüfen; Offerten vergleichen."
+      "text": "Prämie erhöht. Bei Prämienerhöhung besteht oft ein ausserordentliches Kündigungsrecht – Frist laut AVB bzw. Mitteilung des Versicherers prüfen; Offerten vergleichen. Kleinere Erhöhungen erscheinen nur als Info (Schwelle in den Einstellungen)."
+    },
+    {
+      "id": "G-PERSON",
+      "stufe": "gelb",
+      "text": "Diese Namen kommen nur im Profil oder nur in Policen vor. Prüfungen je Person (z. B. Unfalldeckung, Heilungskosten im Ausland) sind für sie nicht möglich. Namen im Profil gleich schreiben wie in der Police oder fehlende Police einlesen."
     }
   ],
   "pruefung": [
@@ -254,7 +269,7 @@
           {
             "==": [
               {
-                "var": "profil.erwerb.uvgNichtberufsunfall"
+                "var": "person.uvgNichtberufsunfall"
               },
               true
             ]
@@ -275,7 +290,9 @@
         "url": "https://www.bag.admin.ch/de/krankenversicherung-zur-sistierung-der-unfalldeckung-berechtigte-versicherte"
       },
       "stand": "2026-12",
-      "verifizieren": false
+      "verifizieren": false,
+      "je": "baustein",
+      "jeSparte": "kk_grund"
     },
     {
       "id": "R-KVG-UNFALL-EINSCHLIESSEN",
@@ -286,7 +303,7 @@
           {
             "==": [
               {
-                "var": "profil.erwerb.uvgNichtberufsunfall"
+                "var": "person.uvgNichtberufsunfall"
               },
               false
             ]
@@ -307,7 +324,43 @@
         "url": "https://www.weka.ch/themen/personal/sozialversicherungen/krankheit-unfall/article/abredeversicherung-vermeidung-von-versicherungsluecken/"
       },
       "stand": "2026-12",
-      "verifizieren": false
+      "verifizieren": false,
+      "je": "baustein",
+      "jeSparte": "kk_grund"
+    },
+    {
+      "id": "R-KVG-UNFALL-UNBEKANNT",
+      "titel": "Unfalldeckung sistiert – über Arbeitgeber versichert?",
+      "stufe": "gelb",
+      "wenn": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": "person.uvgNichtberufsunfall"
+              },
+              null
+            ]
+          },
+          {
+            "==": [
+              {
+                "var": "sparte.kk_grund.details.unfalldeckung"
+              },
+              "sistiert"
+            ]
+          }
+        ]
+      },
+      "text": "In dieser Grundversicherung ist die Unfalldeckung sistiert, im Profil fehlt aber die Angabe, ob die Person über den Arbeitgeber gegen Nichtberufsunfall versichert ist. Angabe im Profil bei der Person ergänzen («Unfall über Arbeitgeber»).",
+      "quelle": {
+        "titel": "WEKA – Abredeversicherung, Vermeidung von Versicherungslücken",
+        "url": "https://www.weka.ch/themen/personal/sozialversicherungen/krankheit-unfall/article/abredeversicherung-vermeidung-von-versicherungsluecken/"
+      },
+      "stand": "2026-12",
+      "verifizieren": false,
+      "je": "baustein",
+      "jeSparte": "kk_grund"
     },
     {
       "id": "R-PHV-FEHLT",
@@ -327,7 +380,9 @@
         "url": ""
       },
       "stand": "2026-12",
-      "verifizieren": false
+      "verifizieren": false,
+      "je": "person",
+      "stufeTeil": "gelb"
     },
     {
       "id": "R-MFZ-HAFTPFLICHT-FEHLT",
@@ -563,7 +618,8 @@
         "url": ""
       },
       "stand": "2026-12",
-      "verifizieren": true
+      "verifizieren": true,
+      "je": "person"
     },
     {
       "id": "R-ANNULLATION",
@@ -595,7 +651,8 @@
         "url": ""
       },
       "stand": "2026-12",
-      "verifizieren": false
+      "verifizieren": false,
+      "je": "person"
     },
     {
       "id": "R-GROBFAHRL-HAUSRAT",
@@ -644,7 +701,9 @@
         "url": ""
       },
       "stand": "2026-12",
-      "verifizieren": false
+      "verifizieren": false,
+      "je": "baustein",
+      "jeSparte": "saeule_3a"
     }
   ]
 }

@@ -4,8 +4,15 @@ export const DECKUNG_STATUS = ["gedeckt", "teilweise", "nicht_gedeckt", "bedingt
 export const SICHERHEIT = ["sicher", "unsicher"];
 export const DOKUMENT_TYP = ["police", "avb", "zusatzbedingungen", "nachtrag", "praemienrechnung", "praemienanpassung", "offerte", "schadenabrechnung", "korrespondenz", "produktinfo", "sonstiges"];
 
+import { periode, PERIODEN } from "../util/periode.js";
+
 const istDatum = (v) => v == null || v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
 const istZahl = (v) => v == null || (typeof v === "number" && Number.isFinite(v));
+
+/** Hinweise, die das Speichern nicht verhindern, aber zu falschen Zahlen führen können. */
+export function hinweisePolice(p) {
+  return periode(p?.praemie?.periode) ? [] : [`praemie.periode unbekannt («${p.praemie.periode}»), Prämie zählt nicht mit – erlaubt: ${Object.keys(PERIODEN).join(", ")}`];
+}
 
 export function pruefePolice(p) {
   const f = [];
