@@ -3,8 +3,8 @@ import { PdfDokument } from "./pdf.js";
 import { chf, datum, heuteIso } from "../util/format.js";
 import { kuendigung } from "../data/fristen.js";
 import { kurzname } from "../util/versicherer.js";
+import { jahresPraemie } from "../util/periode.js";
 
-const PERIODE = { jaehrlich: 1, halbjaehrlich: 2, vierteljaehrlich: 4, monatlich: 12 };
 const STUFE = { rot: "Lücke/Pflicht", orange: "Doppelt/Sparen", gelb: "prüfen", blau: "Info" };
 
 export function uebersichtPdf({ policen, katalog, befunde = [], fristen = [], mitBetraegen = true, heute = heuteIso() }) {
@@ -19,7 +19,7 @@ export function uebersichtPdf({ policen, katalog, befunde = [], fristen = [], mi
   let total = 0;
   const zeilen = aktiv.map((p) => {
     const k = kuendigung(p, katalog, heute);
-    const jahr = p.praemie?.total != null ? p.praemie.total * (PERIODE[p.praemie.periode] ?? 1) : null;
+    const jahr = jahresPraemie(p);
     if (jahr != null) total += jahr;
     return [kurzname(p.versicherer) ?? p.id, (p.bausteine ?? []).map((b) => sp(b.sparte)).join(", "), p.policeNr ?? "–",
       ...(mitBetraegen ? [jahr != null ? chf(jahr) : "–"] : []),

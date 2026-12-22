@@ -55,6 +55,9 @@ export async function render() {
 
   out.push(el("p", { className: "lead" }, "Die App arbeitet nur mit dem Ordner, den du hier freigibst. Daten verlassen den PC nicht; die App lädt nichts aus dem Internet nach."));
 
+  if (app.startFehler) out.push(el("div", { className: "box box-rot", role: "alert" }, `Die Daten konnten nicht geladen werden: ${app.startFehler}`,
+    el("div", { className: "row" }, button("Erneut laden", async () => { app.startFehler = null; try { await laden(); } catch (e) { app.status = "fehler"; app.startFehler = e.message; } await route(); }, { klein: true }))));
+
   // Schritt 1: Datenordner
   const s1 = el("section", { className: "step" }, el("h2", {}, "1. Datenordner"));
   if (app.status === "freigabe-noetig") {
@@ -92,7 +95,7 @@ export async function render() {
 
   // Schritt 4: Exportordner
   const s4 = el("section", { className: "step" }, el("h2", {}, "4. Exportordner fürs Handy (optional)"),
-    el("p", {}, "Hier legt die App später Notfallblatt.pdf, Uebersicht.pdf und Fristen.ics ab – sonst nichts. Zum Beispiel ", el("code", {}, "OneDrive\\Versicherungen-Handy"), "."));
+    el("p", {}, "Hier legt die App Notfallblatt.pdf, Uebersicht.pdf, Fristen.ics und Versicherungen.html ab – sonst nichts. Zum Beispiel ", el("code", {}, "OneDrive\\Versicherungen-Handy"), "."));
   if (app.exportPending) s4.append(button("Exportordner wieder freigeben", async () => { if ((await berechtigung(app.exportPending, true)) === "granted") { await laden(); route(); } }));
   else if (app.exportHost) s4.append(el("p", {}, "Freigegeben: ", el("strong", {}, app.exportHost.name)));
   s4.append(button(app.exportHost ? "Anderen Exportordner wählen" : "Exportordner wählen", async () => {

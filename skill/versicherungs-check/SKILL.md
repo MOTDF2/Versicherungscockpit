@@ -21,14 +21,16 @@ Arbeitet auf demselben Datenordner wie die Browser-App «Versicherungs-Cockpit»
 
 ### A Neue Unterlagen einlesen
 Meist kommt ein Auftrag aus der App (Ansicht «Eingang» → «Auftrag kopieren») mit Dateiliste und Pfaden.
-1. Dateien in `_eingang/` lesen. **Text-PDFs:** den von der App geschwärzten Text unter `_system/eingang/<datei>.txt` verwenden (Seitenmarken `=== Seite N ===`); das PDF nur öffnen, wenn der Text fehlt. **Scans:** PDF direkt lesen, alle Werte `sicherheit: "unsicher"`. Duplikate laut `_system/index.json` (`status: "duplikat"`) überspringen.
+1. Dateien in `_eingang/` lesen. **Text-PDFs:** den von der App geschwärzten Text unter `_system/eingang/<datei>.txt` verwenden (Seitenmarken `=== Seite N ===`); das PDF nur öffnen, wenn der Text fehlt. **Scans:** PDF direkt lesen, alle Werte `sicherheit: "unsicher"`. **Fotos (JPG/PNG, `status: "foto"`):** Bild direkt ansehen, alle Werte `sicherheit: "unsicher"`; mehrere Fotos desselben Dokuments zusammen auswerten, Fundstelle = Dateiname, Seite 1. Fotos eines Schadens oder Kaufbelege nach `faelle/<id>/belege/` verschieben, wenn der Fall eindeutig ist, sonst nachfragen. Duplikate laut `_system/index.json` (`status: "duplikat"`) überspringen.
 2. Je Datei: Typ (police, avb, nachtrag, praemienrechnung, praemienanpassung, offerte, schadenabrechnung, korrespondenz, sonstiges), Versicherer, Policen-Nr., Sparte(n), gültig ab
 3. Zuordnung: bestehende Police (gleiche Policen-Nr.) oder neu; Offerten nach `offerten/`
 4. Felder gemäss Sparten-Definition und Deckungen pro Risiko extrahieren – jede Deckung mit `quelle {dokument, seite, ziffer, zitat ≤ 15 Wörter}`; ohne Fundstelle `sicherheit: "unsicher"`
 5. Vorschlag als Tabelle zeigen; **erst nach meiner Bestätigung** schreiben:
    - `policen/<id>/police.json` gemäss Schema, `schemaVersion: 1`, Deckungen `bestaetigt: false`, `geaendertVon: "skill"`, in `dokumente[]` den `sha256` aus `_system/index.json`
+   - `praemie.periode` nur `jaehrlich`, `halbjaehrlich`, `vierteljaehrlich`, `zweimonatlich` oder `monatlich`; `praemie.total` = Betrag pro Periode, `bausteine[].praemie` immer pro Jahr. `kuendigung.vertraglicheFrist` als «3 Monate» oder «30 Tage»
+   - `versichertePersonen` gleich schreiben wie im Profil (`haushalt.personen[].name`)
    - Bestehende Deckungen mit `bestaetigt: true` **nie überschreiben** – Abweichungen nur melden
-   - PDF nach `policen/<id>/dokumente/<typ>_<gueltigAb>_<name>.pdf` verschieben, Text von `_system/eingang/<datei>.txt` nach `policen/<id>/texte/<neuer name>.txt`
+   - Datei nach `policen/<id>/dokumente/<typ>_<gueltigAb>_<name>.<Endung>` verschieben (Endung beibehalten), Text von `_system/eingang/<datei>.txt` nach `policen/<id>/texte/<neuer name>.txt`
    - je Änderung eine Zeile in `_system/log.jsonl`: `{"zeit","wer":"skill","aktion","ziel","details"}`
 6. Bestätigen macht Gregi in der App (Ansicht «Policen»)
 7. Bei neuer AVB-Version oder Prämienanpassung zusätzlich Ablauf F
@@ -68,7 +70,7 @@ Meist ist der Fall schon in der App erfasst (Ansicht «Fälle» → «Auftrag f�
 2. Fehlende Angaben gezielt erfragen, die für die Deckung relevant sind (z. B. abgeschlossen? Ort? Datum? Wert?)
 3. Beurteilung wie B
 4. Checkliste Sofortmassnahmen und Unterlagen (aus Sparten-Definition und AVB)
-5. Entwurf der Schadenmeldung: vollständig, sachlich, chronologisch; Belege auflisten
+5. Entwurf der Schadenmeldung: vollständig, sachlich, chronologisch; Belege aus `faelle/<id>/belege/` auflisten (Beschreibungen in `belege[]`). Das PDF mit Belegliste und Fotos erstellt die App («Schadenmeldung als PDF»)
 6. Nach meiner Bestätigung in `faelle/<id>/fall.json` schreiben (atomar, Schema DATENMODELL 5):
    - `beurteilung[]`: `{policeId, baustein, risiko, status, summe, selbstbehalt, quelle {dokument, seite, ziffer, zitat}, sicherheit}` in der Reihenfolge der Leistungspflicht
    - `pflichten[]`: `{text, frist, erledigt: false, quelle}` – bestehende Punkte (auch erledigte) behalten, nur ergänzen

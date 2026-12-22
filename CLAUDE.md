@@ -24,6 +24,7 @@ Massgebende Dokumente:
 
 - Etappenweise nach `docs/SPEC.md`. Vor jeder Etappe: kurzer Plan. Nach jeder Etappe: was geändert, was ich testen soll, was als Nächstes.
 - Keine neuen Abhängigkeiten ohne Rückfrage. Bibliotheken **lokal mitliefern** unter `app/lib/<name>-<version>/` (kein CDN, CSP erlaubt nur `'self'`), Versionen exakt, mindestens zwei Wochen alt, Lizenz mitliefern.
+- Nach jeder Änderung unter `app/`: `node scripts/sw-dateien.mjs` (Dateiliste für offline; ein Test prüft, ob sie aktuell ist).
 - Kein Build-Schritt: ES-Module, mehrere Dateien. Veröffentlichung über GitHub Actions (nur Ordner `app/`).
 - Versionierung: GitHub-Repository `MOTDF2/Versicherungscockpit` (**öffentlich**). Nach jeder abgeschlossenen Etappe ein Commit (`Etappe N: …`). Push auf `main` veröffentlicht die App.
 - **Nur Code ins Git.** Datenordner, echte PDFs, Exporte nie einchecken. Vor jedem Push `node scripts/pruefe-daten.mjs` (läuft auch als Pre-Push-Hook und in GitHub Actions). Hook einrichten: `git config core.hooksPath .githooks`.

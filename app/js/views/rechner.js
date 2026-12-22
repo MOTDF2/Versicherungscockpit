@@ -1,7 +1,7 @@
 // Rechner: Franchise-Rechner Grundversicherung und Hausrat-Rechner (Versicherungssumme). Werte nur im Browser, ausser «ins Profil übernehmen».
 import { el, button, meldung } from "../util/dom.js";
 import { chf, heuteIso } from "../util/format.js";
-import { writeJson } from "../data/store.js";
+import { speichereProfil } from "../data/profil.js";
 import { PROFIL_STANDARD } from "../data/ordner.js";
 import { datenNeuLaden, route } from "../main.js";
 import { kurzname } from "../util/versicherer.js";
@@ -119,7 +119,7 @@ function hausratRechner(app) {
       el("div", { className: "row" }, button("Als Neuwert ins Profil übernehmen", async () => {
         const p = { ...PROFIL_STANDARD, ...(app.profil ?? {}) };
         const neu = { ...p, schemaVersion: 1, wohnen: { ...(p.wohnen ?? {}), hausratNeuwertChf: s.total, hausratRechner: { ...eingabe(), personen: hz.personen, am: heuteIso() } }, geaendert: heuteIso() };
-        await writeJson(app.host, "_system/profil.json", neu, { wer: "hand", aktion: "profil.hausratRechner", details: chf(s.total, { dezimal: false }) });
+        await speichereProfil(app.host, app.profil, neu, { aktion: "profil.hausratRechner", details: chf(s.total, { dezimal: false }) });
         await datenNeuLaden(); await route(); meldung(`Neuwert ${chf(s.total, { dezimal: false })} im Profil gespeichert, Befunde neu berechnet.`, "ok");
       })),
       app.profil?.wohnen?.hausratNeuwertChf ? el("p", { className: "muted" }, `Im Profil gespeichert: ${chf(app.profil.wohnen.hausratNeuwertChf, { dezimal: false })}.`) : null].filter(Boolean));

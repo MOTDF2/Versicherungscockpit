@@ -103,6 +103,8 @@ Eine Police kann mehrere **Bausteine** haben (z. B. Hausrat + Privathaftpflicht 
 | Feld | Werte |
 |---|---|
 | `status` | `aktiv`, `gekuendigt`, `abgelaufen`, `sistiert` |
+| `praemie.periode` | `jaehrlich` (Standard), `halbjaehrlich`, `vierteljaehrlich`, `zweimonatlich`, `monatlich`; `total` = Betrag pro Periode. Unbekannte Werte meldet das Cockpit, die Prämie zählt dann nicht mit |
+| `bausteine[].praemie` | Prämie pro Jahr |
 | `deckungen[].status` | `gedeckt`, `teilweise`, `nicht_gedeckt`, `bedingt`, `unklar` |
 | `deckungen[].sicherheit` | `sicher` (mit Fundstelle), `unsicher` |
 | `dokumente[].typ` | `police`, `avb`, `zusatzbedingungen`, `nachtrag`, `praemienrechnung`, `praemienanpassung`, `offerte`, `schadenabrechnung`, `korrespondenz`, `produktinfo`, `sonstiges` |
@@ -134,6 +136,7 @@ Eine Police kann mehrere **Bausteine** haben (z. B. Hausrat + Privathaftpflicht 
 ```
 
 - `art`: `schaden` (Bereicherungsverbot, Leistung höchstens der Schaden), `summe` (vereinbarte Summe, kumulierbar), `gemischt`
+- `ergaenztDurch` (optional): Sparten, die diese nur ergänzen (z. B. `kk_grund` durch `kk_zusatz`); zusammen gelten sie nicht als Doppeldeckung
 - `versteckt: true`: Deckungen, die nicht aus einer eigenen Police stammen (Arbeitgeber, Kreditkarten, Mitgliedschaften)
 - `felder[].typ`: `text`, `zahl`, `chf`, `datum`, `bool`, `auswahl` (mit `optionen`), `liste`
 - `kuendigungsregel`: id aus `regeln.json` oder Liste `[{ "wenn": <JSON-Logic über den Baustein>, "regel": "<id>" }]`, erster Treffer gilt, `wenn: null` = Standard (Beispiel: `saeule_3a.json`)
@@ -146,6 +149,8 @@ Eine Police kann mehrere **Bausteine** haben (z. B. Hausrat + Privathaftpflicht 
 ```json
 { "id": "diebstahl_einfach_auswaerts", "name": "Einfacher Diebstahl auswärts", "gruppe": "Sachen", "art": "schaden", "beschreibung": "…", "suchbegriffe": ["Diebstahl auswärts", "einfacher Diebstahl", "ausserhalb der Wohnung"] }
 ```
+
+`keineDoppeldeckung: true`: Klausel statt Risiko (z. B. Verzicht auf Kürzung bei Grobfahrlässigkeit), mehrfach vorhanden ist kein Befund.
 
 `suchbegriffe` dienen der Textauswahl (BM25) bei der Extraktion und bei Fragen.
 
@@ -168,6 +173,10 @@ Zwei Sorten:
   "verifizieren": false
 }
 ```
+
+Optional je Regel:
+- `"je": "person"`: trifft die Regel nicht für den ganzen Haushalt zu, wird sie je Person aus dem Profil geprüft (nur deren Policen und Haushaltspolicen). `stufeTeil`: andere Stufe, wenn nur einzelne Personen betroffen sind.
+- `"je": "baustein", "jeSparte": "<id>"`: je aktivem Baustein dieser Sparte und versicherter Person. `sparte.<id>` ist dann dieser Baustein, `person` = `{ name, rolle, uvgNichtberufsunfall }`.
 
 Achtung JSON-Logic in JavaScript: Ein fehlender Wert ergibt `null`, und `95000 > null` ist `true`. Regeln mit Vergleichen prüfen deshalb zuerst mit `!!`, ob beide Werte vorhanden sind (Beispiel: `R-HAUSRAT-UNTERVERSICHERUNG`). Die App soll Regeln ohne diese Absicherung beim Laden als Warnung melden.
 
@@ -194,7 +203,7 @@ Wie `police.json`, zusätzlich:
 
 Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des Skills ergänzen Themen, die die App nicht kennt (Klauseln). `wechselMoeglichAb` berechnet die App aus der Kündigung der bestehenden Police.
 
-**Kündigung (`police.kuendigung`):** `regel` (id aus regeln.json, sonst Regel der Sparte), `vertraglicheFrist` («3 Monate»), optional `naechsterTermin` und `spaetestensEingang` laut Police. Die App rechnet: Ende Versicherungsjahr (Beginn + n Jahre − 1 Tag); VVG ab 3. Vertragsjahr, ab vertraglichem `ablauf` jährlich; eintreffend bis (Termin + 1 Tag) − Frist − 1 Tag (31.12. mit 3 Monaten → 30.09.). KVG: 31.12. bzw. 30.06., eintreffend bis letzter Arbeitstag November bzw. März (ohne Feiertage). Optional `antragAm` für die Widerrufsfrist (14 Tage).
+**Kündigung (`police.kuendigung`):** `regel` (id aus regeln.json, sonst Regel der Sparte), `vertraglicheFrist` («3 Monate», «30 Tage», «6 Wochen», «1 Jahr»; nicht lesbar → gesetzliche Frist, als unsicher markiert), optional `naechsterTermin` und `spaetestensEingang` laut Police. Die App rechnet: Ende Versicherungsjahr (Beginn + n Jahre − 1 Tag); VVG ab 3. Vertragsjahr, ab vertraglichem `ablauf` jährlich; eintreffend bis (Termin + 1 Tag) − Frist − 1 Tag (31.12. mit 3 Monaten → 30.09.). KVG: 31.12. bzw. 30.06., eintreffend bis letzter Arbeitstag November bzw. März (ohne Feiertage). Optional `antragAm` für die Widerrufsfrist (14 Tage).
 
 ## 5. `fall.json`
 
@@ -216,6 +225,7 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
   ],
   "pflichten": [ { "text": "Polizeirapport", "frist": "sofort", "erledigt": false, "quelle": "Sparte Hausratversicherung | {dokument, seite, ziffer, zitat}" } ],
   "rueckfragen": [ { "frage": "War das Velo abgeschlossen?", "antwort": null } ],
+  "belege": [ { "datei": "foto.jpg", "beschreibung": "Schaden am Rahmen", "am": "2026-12-15" } ],
   "meldung": { "an": "…", "gemeldetAm": null, "schadenNr": null, "entwurf": "…" },
   "status": "offen",
   "abrechnung": { "betrag": null, "schadenChf": null, "geprueft": false, "bemerkung": "" },
@@ -227,6 +237,7 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
 - `status`: `offen`, `gemeldet`, `in_bearbeitung`, `abgerechnet`, `abgelehnt`, `abgeschlossen`
 - `sachverhalt` wird nie umgeschrieben (App verweigert das Speichern); Korrekturen nur als datierte `ergaenzungen`
 - `risiko` (optional): Hauptrisiko aus dem Katalog; daraus schlägt die App die Checkliste vor, solange keine `beurteilung` vorliegt
+- `belege[]`: nur Beschreibungen; massgebend sind die Dateien im Ordner `belege/`
 - `abrechnung.schadenChf`: anerkannter Schaden laut Abrechnung; `betrag`: ausbezahlt. Die App rechnet: min(Schaden, Summe) − Selbstbehalt
 
 ## 6. `profil.json` (Lückenanalyse)
@@ -234,7 +245,7 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
 ```json
 {
   "schemaVersion": 1,
-  "haushalt": { "personen": [ { "name": "…", "rolle": "ich|partner|kind", "geburtsjahr": null } ] },
+  "haushalt": { "personen": [ { "name": "…", "rolle": "ich|partner|kind", "geburtsjahr": null, "uvgNichtberufsunfall": null } ] },
   "wohnen": { "art": "miete|eigentum", "kanton": "", "hausratNeuwertChf": null,
               "hausratRechner": { "zimmer": 3.5, "personen": null, "standard": "mittel", "zusatz": { "elektronik": 5000 }, "reserveProzent": 10, "am": "2026-12-19" } },
   "erwerb": { "status": "angestellt|selbstaendig|ohne|pensioniert", "uvgNichtberufsunfall": true, "kollektivTaggeld": null },
@@ -244,6 +255,8 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
   "geaendert": "2026-12-20"
 }
 ```
+
+`uvgNichtberufsunfall` je Person: Unfall über den Arbeitgeber versichert (`true`/`false`/`null` = unbekannt). `erwerb.uvgNichtberufsunfall` gilt nur noch für die Person «ich», wenn dort nichts steht. Namen gleich schreiben wie in `versichertePersonen`; ein Vorname allein genügt.
 
 ## 7. `einstellungen.json`
 
@@ -258,6 +271,8 @@ Die App rechnet Prämie und Deckungen je Risiko selbst; `vergleich.zeilen` des S
   "erinnerungen": { "vorlaufTage": [90, 30, 7] },
   "schwaerzung": { "ahv": true, "iban": true, "karten": true, "geburtsdaten": false, "eigeneMuster": [] },
   "claude": { "modelTierAnalyse": "complex", "modelTierEinfach": "quick", "maxScanSeiten": 10 },
+  "befunde": { "praemienSchwelleProzent": 5 },
+  "backup": { "letztes": "2026-12-20", "ziel": "Backup/Versicherungen-Backup-2026-12-20" },
   "eingangPollingMinuten": 5
 }
 ```
@@ -270,6 +285,7 @@ Die App baut vor jeder Prüfung ein Objekt, gegen das JSON-Logic ausgewertet wir
 {
   profil: { … },                        // profil.json
   sparte: { hausrat: { details, deckungen, policeId }, … },   // erster aktiver Baustein je Sparte
+  person: { … },                        // nur in Regeln mit "je": "baustein"
   sparten: { hausrat: [ … ], … },       // alle aktiven Bausteine je Sparte
   risiko: {                             // für JEDES Risiko aus dem Katalog vorhanden, auch mit 0
     diebstahl_einfach_auswaerts: {
@@ -312,7 +328,11 @@ Testdaten mit erwarteten Befunden: `app/beispiele/police.beispiel.json`, `app/be
 {"zeit":"2026-12-20T10:15:00","wer":"app","aktion":"police.erstellt","ziel":"2024-hausrat-mobiliar-5678","details":"aus _eingang/Police.pdf"}
 ```
 
-## 11. Versionierung
+## 11. Gleichzeitige Änderungen
+
+Die App mischt beim Speichern von Police, Profil und Fall ihre Änderung mit dem aktuellen Dateistand (je Abschnitt der obersten Ebene; `verlauf` und `ergaenzungen` werden angehängt). Hat der Skill denselben Abschnitt geändert, speichert sie nichts und meldet den Konflikt.
+
+## 12. Versionierung
 
 - `schemaVersion` erhöhen bei inkompatibler Änderung, Migration in `data/schema.js`
 - Alte Dateien bleiben lesbar; die App migriert beim Laden und speichert erst nach Bestätigung

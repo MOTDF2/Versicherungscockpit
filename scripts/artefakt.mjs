@@ -4,7 +4,7 @@ import { cpSync, rmSync, readFileSync, writeFileSync, mkdirSync, readdirSync, re
 
 const ziel = "dist/vorschau";
 rmSync(ziel, { recursive: true, force: true }); mkdirSync("dist", { recursive: true });
-cpSync("app", ziel, { recursive: true, filter: (p) => !/(^|\/)(sw\.js|manifest\.webmanifest)$/.test(p) });
+cpSync("app", ziel, { recursive: true, filter: (p) => !/(^|\/)(sw\.js|sw-dateien\.js|manifest\.webmanifest)$/.test(p) });
 cpSync("scripts/vorschau/vorschau.js", `${ziel}/js/vorschau.js`);
 cpSync("scripts/vorschau/daten.js", `${ziel}/js/vorschau-daten.js`);
 // Dateien ohne Endung (z. B. LICENSE) als .txt ausliefern

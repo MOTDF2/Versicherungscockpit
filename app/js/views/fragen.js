@@ -6,7 +6,10 @@ import { auftragFrage } from "../data/fall.js";
 import { route } from "../main.js";
 import { kopiereMitVorschau } from "../util/kopieren.js";
 
-const zustand = { frage: "", treffer: [], gewaehlt: new Set(), cache: null, schluessel: "" };
+const zustand = { frage: "", entwurf: null, treffer: [], gewaehlt: new Set(), cache: null, schluessel: "" };
+
+/** Alt+N: Suche leeren für eine neue Frage. */
+export function neueFrage() { Object.assign(zustand, { frage: "", entwurf: null, treffer: [], gewaehlt: new Set() }); }
 
 async function index(app, neu = false) {
   const schluessel = app.policen.map((p) => `${p.id}:${p.geaendert ?? ""}`).join("|");
@@ -39,9 +42,9 @@ function trefferEintrag(app, t, i) {
 
 export async function render(app) {
   const idx = await index(app);
-  const eingabe = el("input", { type: "search", id: "frage", placeholder: "z. B. Kind beschädigt Handy eines Kollegen – wer zahlt?", value: zustand.frage });
+  const eingabe = el("input", { type: "search", id: "frage", placeholder: "z. B. Kind beschädigt Handy eines Kollegen – wer zahlt?", value: zustand.entwurf ?? zustand.frage, oninput: (e) => { zustand.entwurf = e.target.value; } });
   const suchen = () => {
-    zustand.frage = eingabe.value.trim();
+    zustand.frage = eingabe.value.trim(); zustand.entwurf = null;
     zustand.treffer = suche(idx.index, zustand.frage, { max: 15 });
     zustand.gewaehlt = new Set(zustand.treffer.slice(0, 5).map((_, i) => i));
     route();
@@ -60,7 +63,7 @@ export async function render(app) {
 
   return [
     el("h1", {}, "Fragen"),
-    el("p", { className: "muted" }, "Die Suche läuft lokal über die extrahierten Texte. Beantwortet wird die Frage im Claude-Chat (Skill versicherungs-check); die Treffer gehen als Fundstellen-Hinweise mit, geschwärzt."),
+    el("p", { className: "muted" }, "Die Suche läuft lokal über die extrahierten Texte. Beantwortet wird die Frage im Claude-Chat (Skill versicherungs-check); die Treffer gehen als Fundstellen-Hinweise mit, geschwärzt. Tasten: Ctrl+K Suche, Alt+N neue Frage."),
     el("div", { className: "row suche" }, eingabe, button("Suchen", suchen), kopieren),
     el("p", { className: "muted" }, `${idx.dokumente} Dokument(e), ${idx.seiten} Seite(n) durchsuchbar. `,
       button("Index neu aufbauen", async () => { await index(app, true); route(); }, { sec: true, klein: true })),

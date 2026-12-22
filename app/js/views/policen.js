@@ -3,7 +3,7 @@ import { el, button, balken, meldung, dialog } from "../util/dom.js";
 import { chf, datum } from "../util/format.js";
 import { spartenName, datenNeuLaden, route } from "../main.js";
 import { speicherePolice, bestaetigeDeckung, aendereDeckung, aenderePolice, archiviere } from "../data/police.js";
-import { pruefePolice, DECKUNG_STATUS } from "../data/schema.js";
+import { pruefePolice, hinweisePolice, DECKUNG_STATUS } from "../data/schema.js";
 import { inPapierkorb } from "../data/store.js";
 import { kuendigung } from "../data/fristen.js";
 import { kuendigungsbrief, briefHinweise, ANLASS } from "../data/brief.js";
@@ -11,6 +11,10 @@ import { herunterladen } from "../util/kopieren.js";
 import { PdfDokument } from "../export/pdf.js";
 import { log } from "../data/store.js";
 import { kurzname } from "../util/versicherer.js";
+import { periode, PERIODE_TEXT } from "../util/periode.js";
+import { mimeTyp } from "../util/datei.js";
+
+const praemieText = (p) => (p.praemie ? `${chf(p.praemie.total)} ${PERIODE_TEXT[periode(p.praemie.periode)] ?? p.praemie.periode}` : "–");
 
 async function briefErstellen(app, p) {
   const k = kuendigung(p, app.katalog);
@@ -37,21 +41,36 @@ async function briefErstellen(app, p) {
   await log(app.host, "hand", "kuendigungsbrief", p._ordner, `${w.anlass}${w.termin ? " auf " + w.termin : ""}`);
 }
 
-async function sichern(app, ergebnis, aktion) {
-  await speicherePolice(app.host, ergebnis.police, { wer: "hand", aktion, details: ergebnis.details });
+/** alt = Police, wie sie angezeigt wurde. Hat der Skill denselben Abschnitt geändert, wird nichts überschrieben und neu geladen. */
+async function sichern(app, alt, ergebnis, aktion, danach) {
+  try { await speicherePolice(app.host, ergebnis.police, { wer: "hand", aktion, details: ergebnis.details, alt }); }
+  catch (e) { if (!e.message.startsWith("KONFLIKT")) throw e; await datenNeuLaden(); await route(); meldung(e.message + " Der neue Stand ist jetzt geladen.", "rot"); return; }
+  await danach?.();
   await datenNeuLaden(); await route(); meldung("Gespeichert: " + (ergebnis.details || "keine Änderung"), "ok");
 }
 
 async function deckungBearbeiten(app, p, bi, di) {
   const d = p.bausteine[bi].deckungen[di];
   if (d.bestaetigt && !(await dialog({ titel: "Bestätigte Deckung ändern?", text: "Diese Werte sind bereits bestätigt. Die Änderung wird mit «hand» protokolliert.", ok: "Ja, ändern" }))) return;
+  const q = d.quelle ?? {}, dokumente = [...new Set([...(p.dokumente ?? []).map((x) => x.datei), q.dokument].filter(Boolean))];
   const w = await dialog({ titel: "Deckung bearbeiten", text: app.katalog?.risiken.find((r) => r.id === d.risiko)?.name ?? d.risiko, ok: "Speichern", felder: [
     { key: "status", label: "Status", typ: "auswahl", wert: d.status, optionen: DECKUNG_STATUS.map((x) => [x, STATUS_TEXT[x]]) },
     { key: "summe", label: "Summe (CHF)", typ: "zahl", wert: d.summe },
     { key: "selbstbehalt", label: "Selbstbehalt (CHF)", typ: "zahl", wert: d.selbstbehalt },
     { key: "bedingungen", label: "Bedingungen", typ: "text", wert: d.bedingungen },
-    { key: "ausschluesse", label: "Ausschlüsse", typ: "text", wert: d.ausschluesse } ] });
-  if (w) await sichern(app, aendereDeckung(p, bi, di, w, { bestaetigteUeberschreiben: true }), "deckung.geaendert");
+    { key: "ausschluesse", label: "Ausschlüsse", typ: "text", wert: d.ausschluesse },
+    { key: "qDokument", label: "Fundstelle: Dokument", typ: "auswahl", wert: q.dokument ?? "", optionen: [["", "– keine Fundstelle –"], ...dokumente.map((x) => [x, x])] },
+    { key: "qSeite", label: "Fundstelle: Seite", typ: "zahl", wert: q.seite },
+    { key: "qZiffer", label: "Fundstelle: Ziffer (z. B. B3.2)", typ: "text", wert: q.ziffer },
+    { key: "qZitat", label: "Fundstelle: Zitat (höchstens 15 Wörter)", typ: "text", wert: q.zitat } ] });
+  if (!w) return;
+  const { qDokument, qSeite, qZiffer, qZitat, ...werte } = w;
+  if (qDokument !== (q.dokument ?? "") || qSeite !== (q.seite ?? null) || qZiffer !== (q.ziffer ?? "") || qZitat !== (q.zitat ?? "")) {
+    if (qDokument && !(Number.isInteger(qSeite) && qSeite > 0)) return meldung("Fundstelle: Bitte die Seite angeben. Nichts gespeichert.", "rot");
+    if (qZitat.split(/\s+/).length > 15) return meldung("Fundstelle: Zitat höchstens 15 Wörter. Nichts gespeichert.", "rot");
+    werte.quelle = qDokument ? { ...q, dokument: qDokument, seite: qSeite, ziffer: qZiffer, zitat: qZitat } : null;
+  }
+  await sichern(app, p, aendereDeckung(p, bi, di, werte, { bestaetigteUeberschreiben: true }), "deckung.geaendert");
 }
 
 async function policeBearbeiten(app, p) {
@@ -62,7 +81,7 @@ async function policeBearbeiten(app, p) {
     ["kuendigung.spaetestensEingang", "Kündigung eintreffend bis", "datum"], ["notizen", "Notizen", "textarea"],
   ].map(([key, label, typ, optionen]) => ({ key, label, typ, optionen, wert: key.split(".").reduce((o, k) => o?.[k], p) }));
   const w = await dialog({ titel: "Police bearbeiten", ok: "Speichern", felder });
-  if (w) await sichern(app, aenderePolice(p, w), "police.geaendert");
+  if (w) await sichern(app, p, aenderePolice(p, w), "police.geaendert");
 }
 
 const filter = { sparte: "", status: "aktiv", versicherer: "", person: "" };
@@ -85,6 +104,7 @@ function detail(app, p) {
     el("p", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.removeItem("vc-police"); route(); } }, "← alle Policen")),
     el("h1", {}, `${kurzname(p.versicherer) ?? "?"} · ${(p.bausteine ?? []).map((b) => spartenName(b.sparte)).join(" + ")}`),
     schemaFehler.length ? el("div", { className: "box box-rot" }, "police.json weicht vom Schema ab: " + schemaFehler.join("; ")) : null,
+    ...hinweisePolice(p).map((h) => el("div", { className: "box box-gelb" }, h)),
     archiviert ? el("div", { className: "box" }, "Archiviert – nur Ansicht.") : el("div", { className: "row" },
       button("Police bearbeiten", () => policeBearbeiten(app, p)),
       button("Kündigungsbrief", () => briefErstellen(app, p), { sec: true }),
@@ -92,7 +112,7 @@ function detail(app, p) {
         if (!(await dialog({ titel: "Deckungen bestätigen?", text: `${offen.length} Deckung(en) mit Fundstelle werden als bestätigt markiert. Vorher die Werte unten prüfen.`, ok: "Bestätigen" }))) return;
         let r = { police: p, details: "" };
         for (const [bi, di] of offen) r = { police: bestaetigeDeckung(r.police, bi, di).police, details: `${offen.length} Deckungen bestätigt` };
-        await sichern(app, r, "deckung.bestaetigt");
+        await sichern(app, p, r, "deckung.bestaetigt");
       }, { sec: true }) : null,
       button("Archivieren", async () => {
         const w = await dialog({ titel: "Police archivieren?", text: `Der Ordner wird nach archiv/ verschoben. Nichts wird gelöscht.`, ok: "Archivieren", felder: [{ key: "status", label: "Neuer Status", typ: "auswahl", wert: "gekuendigt", optionen: [["gekuendigt", "gekündigt"], ["abgelaufen", "abgelaufen"]] }] });
@@ -102,7 +122,7 @@ function detail(app, p) {
       }, { sec: true })),
     el("dl", { className: "facts" },
       ...[["Versicherer", p.versicherer?.name && p.versicherer.name !== kurzname(p.versicherer) ? `${kurzname(p.versicherer)} (${p.versicherer.name})` : p.versicherer?.name], ["Policen-Nr.", p.policeNr], ["Status", p.status], ["Laufzeit", `${datum(p.beginn)} – ${datum(p.ablauf)}`], ["Verlängerung", p.verlaengerung],
-        ["Prämie", p.praemie ? `${chf(p.praemie.total)} ${p.praemie.periode === "jaehrlich" ? "jährlich" : p.praemie.periode ?? ""}, fällig ${p.praemie.faellig ?? "–"}` : "–"],
+        ["Prämie", p.praemie ? `${praemieText(p)}, fällig ${p.praemie.faellig ?? "–"}` : "–"],
         ["Kündigung", (() => { const k = !archiviert && kuendigung(p, app.katalog); return k?.spaetestens ? `spätestens ${datum(k.spaetestens)} eintreffend, auf ${datum(k.termin)} (${k.grundlage}${k.sicherheit === "unsicher" ? ", unsicher" : ""})` : k ? "Termin fehlt – aus Police/AVB ergänzen" : "–"; })()],
         ["Hotline", p.versicherer?.hotline], ["Schaden-Hotline", p.versicherer?.schadenHotline], ["24h-Assistance", p.versicherer?.assistance24h],
         ["Versicherte Personen", (p.versichertePersonen ?? []).join(", ")]]
@@ -127,7 +147,7 @@ function detail(app, p) {
         el("td", {}, fundstelle(d.quelle)),
         el("td", {}, d.bestaetigt ? (d.geaendertVon === "hand" ? "ja (Hand)" : "ja") : "nein",
           archiviert ? null : el("div", { className: "row" },
-            d.bestaetigt ? null : button("bestätigen", () => sichern(app, bestaetigeDeckung(p, bi, di), "deckung.bestaetigt"), { klein: true }),
+            d.bestaetigt ? null : button("bestätigen", () => sichern(app, p, bestaetigeDeckung(p, bi, di), "deckung.bestaetigt"), { klein: true }),
             button("bearbeiten", () => deckungBearbeiten(app, p, bi, di), { sec: true, klein: true })))))))));
   }
   const avb = (app.avb ?? []).find((c) => c.policeId === p.id);
@@ -148,19 +168,25 @@ function detail(app, p) {
     button("öffnen", async () => {
       const pfad = `${p._ordner}/dokumente/${d.datei}`;
       if (!(await app.host.exists(pfad))) return meldung(`Datei fehlt: ${pfad}`, "rot");
-      window.open(await app.host.blobUrl(pfad), "_blank", "noopener");
+      window.open(await app.host.blobUrl(pfad, mimeTyp(d.datei)), "_blank", "noopener");
     }, { sec: true, klein: true }), " ",
     archiviert ? null : button("in Papierkorb", async () => {
       const pfad = `${p._ordner}/dokumente/${d.datei}`;
       if (!(await dialog({ titel: "Dokument entfernen?", text: `«${d.datei}» wird nach _papierkorb/ im Datenordner verschoben und aus der Police ausgetragen. Nichts wird endgültig gelöscht.`, ok: "Verschieben", gefahr: true }))) return;
-      if (await app.host.exists(pfad)) await inPapierkorb(app.host, pfad, "hand");
       const neu = JSON.parse(JSON.stringify(p)); neu.dokumente = neu.dokumente.filter((x) => x.datei !== d.datei);
-      await sichern(app, { police: neu, details: `Dokument ${d.datei} in Papierkorb` }, "dokument.entfernt");
+      await sichern(app, p, { police: neu, details: `Dokument ${d.datei} in Papierkorb` }, "dokument.entfernt",
+        async () => { if (await app.host.exists(pfad)) await inPapierkorb(app.host, pfad, "hand"); });
     }, { sec: true, klein: true })))) : el("p", { className: "muted" }, "Keine Dokumente."));
   if (p.notizen) out.push(el("h2", {}, "Notizen"), el("p", {}, p.notizen));
   if (p.offenePunkte?.length) out.push(el("h2", {}, "Offene Punkte"), el("ul", { className: "list" }, ...p.offenePunkte.map((x) => el("li", {}, x))));
   out.push(el("p", { className: "muted" }, `Ordner: ${p._ordner} · geändert ${p.geaendert?.replace("T", " ") ?? "–"} von ${p.geaendertVon ?? "–"}`));
   return out;
+}
+
+/** Gleiche Berechnung wie Ansicht «Fristen» und Cockpit. */
+function kuendigungBis(app, p) {
+  const k = kuendigung(p, app.katalog);
+  return k?.spaetestens ? `${datum(k.spaetestens)}${k.sicherheit === "unsicher" ? " (unsicher)" : ""}` : k ? "unbekannt" : "–";
 }
 
 export async function render(app) {
@@ -186,15 +212,15 @@ export async function render(app) {
       select("f-status", "Status", ["aktiv", "gekuendigt", "abgelaufen", "sistiert"].map((s) => [s, s]), filter.status, (v) => { filter.status = v; neu(); }),
       select("f-vers", "Versicherer", versicherer.map((v) => [v, v]), filter.versicherer, (v) => { filter.versicherer = v; neu(); }),
       select("f-person", "Versicherte Person", [...personen.map((n) => [n, n]), [OHNE_PERSON, "ohne Angabe"]], filter.person, (v) => { filter.person = v; neu(); })),
-    liste.length ? el("table", { className: "stack" },
+    liste.length ? el("div", { className: "scroll" }, el("table", { className: "stack" },
       el("thead", {}, el("tr", {}, ...["Versicherer", "Sparten", "Versicherte Personen", "Policen-Nr.", "Prämie", "Kündigung bis"].map((h) => el("th", {}, h)))),
       el("tbody", {}, ...liste.map((x) => el("tr", {},
         el("td", {}, el("a", { href: "#policen", onclick: (e) => { e.preventDefault(); sessionStorage.setItem("vc-police", x.id); neu(); } }, kurzname(x.versicherer) ?? x.id)),
         el("td", {}, (x.bausteine ?? []).map((b) => spartenName(b.sparte)).join(", ")),
         el("td", {}, (x.versichertePersonen ?? []).join(", ") || "–"),
         el("td", {}, x.policeNr ?? "–"),
-        el("td", {}, x.praemie ? `${chf(x.praemie.total)} ${x.praemie.periode ?? ""}` : "–"),
-        el("td", {}, datum(x.kuendigung?.spaetestensEingang))))))
-      : el("p", { className: "muted" }, "Keine Policen für diesen Filter. Policen werden im Claude-Chat mit dem Skill eingelesen oder als police.json im Ordner policen/ abgelegt."),
+        el("td", {}, praemieText(x)),
+        el("td", {}, x.status === "aktiv" ? kuendigungBis(app, x) : "–")))))
+      ) : el("p", { className: "muted" }, "Keine Policen für diesen Filter. Policen werden im Claude-Chat mit dem Skill eingelesen oder als police.json im Ordner policen/ abgelegt."),
   ];
 }

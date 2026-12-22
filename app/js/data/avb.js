@@ -44,18 +44,42 @@ export function betraege(text) {
   return out;
 }
 
-const LIMITE = /limit|summe|höchst|maximal|bis zu|entschädigung/i;
+const LIMITE = /limit|begrenz|summe|höchst|maximal|bis zu|entschädigung/i;
 const SB = /selbstbehalt|franchise|kostenbeteiligung/i;
+
+/** Ähnlichkeit zweier Texte (gemeinsame Wörter / alle Wörter). */
+function aehnlich(a, b) {
+  const x = new Set(norm(a).toLowerCase().split(" ")), y = new Set(norm(b).toLowerCase().split(" "));
+  let g = 0; for (const w of x) if (y.has(w)) g++;
+  return g / (x.size + y.size - g || 1);
+}
+
+/**
+ * Abschnitte alt/neu paaren. Dieselbe Ziffer kann mehrmals vorkommen (Teil A und B, Inhaltsverzeichnis): zuerst wörtlich gleiche
+ * wegnehmen, den Rest nach grösster Ähnlichkeit paaren. Gibt nur Paare mit Unterschied zurück; a oder n null = neu/entfallen.
+ */
+function paare(A, N) {
+  const out = [];
+  const gruppe = (l, z) => l.filter((x) => x.ziffer === z);
+  for (const z of new Set([...N, ...A].map((x) => x.ziffer))) {
+    const ga = gruppe(A, z), gn = gruppe(N, z), mehrfach = ga.length > 1 || gn.length > 1;
+    const restA = [...ga], restN = [];
+    for (const n of gn) { const i = restA.findIndex((a) => norm(a.text) === norm(n.text)); i >= 0 ? restA.splice(i, 1) : restN.push(n); }
+    const kand = restA.flatMap((a) => restN.map((n) => ({ a, n, s: aehnlich(a.text, n.text) }))).sort((x, y) => y.s - x.s);
+    const benutzt = new Set();
+    for (const { a, n } of kand) if (!benutzt.has(a) && !benutzt.has(n)) { benutzt.add(a).add(n); out.push({ ziffer: z, a, n, mehrfach }); }
+    for (const n of restN) if (!benutzt.has(n)) out.push({ ziffer: z, a: null, n, mehrfach });
+    for (const a of restA) if (!benutzt.has(a)) out.push({ ziffer: z, a, n: null, mehrfach });
+  }
+  return out;
+}
 
 /** Vergleich alt/neu. Ergebnis: { aenderungen: [{ ziffer, art, stufe, titel, alt, neu, diff }] } */
 export function vergleicheFassungen(altText, neuText, { altName = "alt", neuName = "neu" } = {}) {
   const A = abschnitte(altText), N = abschnitte(neuText);
-  const mapA = new Map(A.map((x) => [x.ziffer, x])), mapN = new Map(N.map((x) => [x.ziffer, x]));
-  const reihenfolge = [...new Set([...N.map((x) => x.ziffer), ...A.map((x) => x.ziffer)])];
   const aenderungen = [];
-  for (const z of reihenfolge) {
-    const a = mapA.get(z), n = mapN.get(z);
-    if (a && n && norm(a.text) === norm(n.text)) continue;
+  for (const { ziffer: nr, a, n, mehrfach } of paare(A, N)) {
+    const z = mehrfach ? `${nr} (S. ${(n ?? a).seite})` : nr;
     const e = { ziffer: z, alt: a ? { dokument: altName, seite: a.seite, text: a.text } : null, neu: n ? { dokument: neuName, seite: n.seite, text: n.text } : null };
     if (!a) Object.assign(e, { art: "neu", stufe: "gelb", titel: `Ziff. ${z} neu` });
     else if (!n) Object.assign(e, { art: "entfallen", stufe: "orange", titel: `Ziff. ${z} entfallen` });

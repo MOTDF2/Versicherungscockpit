@@ -8,6 +8,8 @@ import { FELDER } from "../export/notfallblatt.js";
 import { backup } from "../data/backup.js";
 import { ordnerWaehlen, gemerkterOrdner, berechtigung, createFsaHost } from "../host/fsa.js";
 import { log } from "../data/store.js";
+import { heuteIso, datum } from "../util/format.js";
+import { PRAEMIEN_SCHWELLE } from "../data/regeln.js";
 import { redact } from "../util/redact.js";
 
 async function aendere(app, fn, details) {
@@ -17,7 +19,7 @@ async function aendere(app, fn, details) {
   app.einstellungen = e;
 }
 
-const SCHWAERZ = { ahv: "AHV-Nr. (756.xxxx.xxxx.xx)", iban: "IBAN", karten: "Kartennummern", geburtsdaten: "Geburtsdaten (TT.MM.JJJJ)" };
+const SCHWAERZ = { ahv: "AHV-Nr. (756.xxxx.xxxx.xx)", iban: "IBAN", karten: "Kartennummern (Kreditkarten, Krankenkassenkarte)", geburtsdaten: "Geburtsdaten (TT.MM.JJJJ)" };
 
 function schwaerzung(app) {
   const sw = { ahv: true, iban: true, karten: true, geburtsdaten: false, eigeneMuster: [], ...(app.einstellungen?.schwaerzung ?? {}) };
@@ -54,7 +56,7 @@ function notfallFelder(app) {
 }
 
 function backupAbschnitt(app) {
-  const status = el("p", { className: "muted" }, "Kopiert den ganzen Datenordner in einen Unterordner mit Datum (z. B. auf eine externe Festplatte). Im Ziel wird nichts gelöscht.");
+  const status = el("p", { className: "muted" }, (app.einstellungen?.backup?.letztes ? `Letztes Backup: ${datum(app.einstellungen.backup.letztes)} (${app.einstellungen.backup.ziel ?? "–"}). ` : "Noch kein Backup erstellt. ") + "Kopiert den ganzen Datenordner in einen Unterordner mit Datum (z. B. auf eine externe Festplatte). Im Ziel wird nichts gelöscht.");
   return [
     el("h2", {}, "Backup"),
     status,
@@ -66,6 +68,7 @@ function backupAbschnitt(app) {
       const ziel = createFsaHost(h);
       const r = await backup(app.host, ziel, { name: app.host.name, fortschritt: (n) => { if (n % 10 === 0) status.textContent = `${n} Dateien kopiert …`; } });
       await log(app.host, "hand", "backup", `${h.name}/${r.ordner}`, `${r.dateien} Dateien, ${(r.bytes / 1048576).toFixed(1)} MB`);
+      await aendere(app, (e) => { e.backup = { letztes: heuteIso(), ziel: `${h.name}/${r.ordner}` }; }, "backup.letztes");
       status.textContent = `Letztes Backup: ${h.name}/${r.ordner} – ${r.dateien} Dateien, ${(r.bytes / 1048576).toFixed(1)} MB, geprüft.`;
       meldung(`Backup erstellt: ${h.name}/${r.ordner} (${r.dateien} Dateien).`, "ok");
     }), button("anderen Backup-Ordner wählen", async () => { try { await ordnerWaehlen("backup"); meldung("Backup-Ordner gewählt.", "ok"); } catch (e) { if (e.name !== "AbortError") throw e; } }, { sec: true })),
@@ -104,6 +107,12 @@ export async function render(app) {
       ? (app.letzterExport ? `Letzter Export ${app.letzterExport.zeit.toLocaleTimeString("de-CH")}: ${app.letzterExport.dateien.join(", ") || "keine Änderung"}` : "Noch kein Export in dieser Sitzung.")
       : "Kein Exportordner freigegeben – unter «Einrichten» wählen.", app.exportFehler ? ` Fehler: ${app.exportFehler}` : ""),
     ...notfallFelder(app),
+    el("h2", {}, "Befunde"),
+    el("label", {}, "Prämienerhöhung als Warnung ab (Prozent)", el("input", { type: "number", min: 0, step: "0.5", value: app.einstellungen?.befunde?.praemienSchwelleProzent ?? PRAEMIEN_SCHWELLE, onchange: async (ev) => {
+      const n = Number(ev.target.value); if (ev.target.value === "" || !(n >= 0)) return meldung("Bitte eine Zahl ab 0 eingeben.", "rot");
+      await aendere(app, (e) => { e.befunde = { ...(e.befunde ?? {}), praemienSchwelleProzent: n }; }, `praemienSchwelleProzent: ${n}`);
+      await datenNeuLaden(); await route(); meldung(`Erhöhungen unter ${n} % erscheinen nur noch als Info.`, "ok");
+    } })),
     ...schwaerzung(app),
     ...backupAbschnitt(app),
     el("h2", {}, `Sparten (${k?.sparten.length ?? 0})`),

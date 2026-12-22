@@ -35,3 +35,30 @@
 - **Lesekopie `Versicherungen.html`** im Exportordner (`export/lesekopie.js`): statisch, ohne Skripte (CSP `default-src 'none'`), alle Werte escaped. Notrufe und Nummern (antippbar), Policen aufklappbar mit Details, Deckungen und Fundstellen (unsichere gelb), Fristen 120 Tage, offene Befunde. Notfallblatt-Felder und «Beträge» gelten auch hier. In den Einstellungen abschaltbar.
 - Katalog: `katalog.json` verweist neu auf `lebensbereiche.json` und `richtwerte.json`; beide werden nach `_system/katalog/standard/` kopiert. Eigene Lebensbereiche: `_system/katalog/eigene/lebensbereiche.json`.
 - Tests: 52.
+
+## App 0.11.0 – 22.12.2026 (Prüfung der ganzen App, Pakete 1–3, Fotos, Schadenmeldung)
+
+**Fehler behoben**
+- Fensterwechsel verwirft keine ungespeicherten Eingaben mehr; neu gezeichnet wird nur bei geänderten Daten.
+- Speichern mischt mit Änderungen des Skills (`store.mische`), Konflikte werden gemeldet statt überschrieben. Protokollzeilen laufen nacheinander.
+- Unfalldeckung wird je Grundversicherung und Person geprüft, Lücken (Heilungskosten Ausland, Annullierung, Privathaftpflicht) je Person. Neu im Profil: «Unfall über Arbeitgeber» je Person. Neue Befunde `R-KVG-UNFALL-UNBEKANNT`, `G-PERSON` (Namen nicht zugeordnet).
+- AVB-Vergleich paart mehrfach vorkommende Ziffern (Teil A/B) nach Ähnlichkeit.
+- Cockpit und Policenliste nutzen die Fristen der Ansicht «Fristen».
+- Eine Umrechnung der Prämienperiode (`util/periode.js`); Offerten werden pro Jahr verglichen; Vorjahr nur über Policen mit beiden Jahren.
+- Kündigungsfristen in Tagen, Wochen, Jahren und Worten; Unlesbares ist «unsicher».
+- Nicht lesbare Dateien, unbekannter Status oder Periode stehen im Cockpit und werden nie überschrieben.
+
+**Weniger Fehlalarme**
+- Klauseln und Grund- mit Zusatzversicherung gelten nicht als doppelt. Prämienerhöhungen unter 5 % nur als Info (Schwelle in den Einstellungen).
+- «Zu bestätigen» zählt nur Unbestätigtes; Fundstelle beim Bearbeiten einer Deckung nachtragbar.
+
+**Betrieb und Datenschutz**
+- Cockpit: Warnung bei abgelaufener Exportfreigabe oder Exportfehler, Backup-Hinweis nach 30 Tagen, offene Fälle. `Ctrl+K` Suche, `Alt+N` neue Frage.
+- Schwärzung: 20-stellige Nummern der Krankenkassenkarte, AHV-Nr. ohne Abstand davor.
+- Offline ab dem ersten Start: `scripts/sw-dateien.mjs` erzeugt die Dateiliste `app/sw-dateien.js`.
+- Franchise-Rechner: Hinweise auf 40 % Selbstbehalt bei gewissen Medikamenten und die geplante Mindestfranchise.
+
+**Neu**
+- Fotos (JPG, PNG, WebP) im Eingang, ungeschwärzt für den Chat; HEIC mit Hinweis. «zu Fall legen» verschiebt PDFs und Fotos zu den Belegen eines Falls.
+- Belege im Fall hinzufügen, beschreiben, entfernen. «Schadenmeldung als PDF»: Sachverhalt im Wortlaut, Belegliste, eingefügte Fotos ohne Metadaten; PDFs separat beilegen (`export/schadenmeldung.js`).
+- Tests: 73.

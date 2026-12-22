@@ -17,8 +17,42 @@ export async function readJson(host, pfad, fallback) {
   try { return JSON.parse(text); } catch (e) { throw new Error(`EINVAL: ${pfad}: ungültiges JSON (${e.message})`); }
 }
 
+const logKette = new WeakMap();
+/** Protokollzeile anhängen. Nacheinander je Ordner: gleichzeitige Schreiber würden sich sonst Zeilen überschreiben. */
 export async function log(host, wer, aktion, ziel, details = "") {
-  await host.appendText(LOG, JSON.stringify({ zeit: zeitstempel(), wer, aktion, ziel, details }) + "\n");
+  const zeile = JSON.stringify({ zeit: zeitstempel(), wer, aktion, ziel, details }) + "\n";
+  const p = (logKette.get(host) ?? Promise.resolve()).catch(() => {}).then(() => host.appendText(LOG, zeile));
+  logKette.set(host, p);
+  await p;
+}
+
+const OHNE_VERGLEICH = new Set(["geaendert", "geaendertVon", "_ordner"]);
+const ANHAENGEND = new Set(["verlauf", "ergaenzungen"]); // Listen, die nur wachsen
+const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Änderung (alt → neu) auf den aktuellen Dateistand anwenden. Was inzwischen jemand anders geändert hat (z. B. der Skill im Chat),
+ * bleibt erhalten. Haben beide denselben Abschnitt geändert, wird nichts gespeichert (Regel 2).
+ */
+export function mische(alt, neu, aktuell, pfad = "Datei") {
+  const out = { ...aktuell };
+  for (const k of new Set([...Object.keys(alt ?? {}), ...Object.keys(neu)])) {
+    if (OHNE_VERGLEICH.has(k)) { if (k in neu) out[k] = neu[k]; continue; }
+    if (gleich(alt?.[k], neu[k]) || gleich(aktuell?.[k], neu[k])) continue;
+    if (ANHAENGEND.has(k) && Array.isArray(neu[k]) && Array.isArray(aktuell?.[k])) {
+      const n = (alt?.[k] ?? []).length;
+      if (gleich(neu[k].slice(0, n), alt?.[k] ?? []) && gleich(aktuell[k].slice(0, n), alt?.[k] ?? [])) { out[k] = [...aktuell[k], ...neu[k].slice(n)]; continue; }
+    }
+    if (!gleich(alt?.[k], aktuell?.[k])) throw new Error(`KONFLIKT: ${pfad} wurde inzwischen geändert (Abschnitt «${k}», z. B. durch den Skill). Nichts gespeichert – Ansicht neu öffnen und Änderung wiederholen.`);
+    if (k in neu) out[k] = neu[k]; else delete out[k];
+  }
+  return out;
+}
+
+/** Wie mische(), liest den aktuellen Stand selbst. Ohne alt oder ohne Datei gilt neu. */
+export async function mitAktuellem(host, pfad, alt, neu) {
+  const aktuell = alt ? await readJson(host, pfad, null) : null;
+  return aktuell ? mische(alt, neu, aktuell, pfad) : neu;
 }
 
 const beobachter = new Set();

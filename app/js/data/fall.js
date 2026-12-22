@@ -1,13 +1,15 @@
 // M8 Fälle: Schadenfall und Simulation (DATENMODELL 5). Beurteilung, Rückfragen und Entwurf macht der Skill im Chat;
 // die App erfasst, zeigt Checkliste, Status und rechnet die Abrechnung nach.
 // Redlichkeit (CLAUDE.md Regel 7): Der Sachverhalt wird nie umgeschrieben, nur mit datierten Ergänzungen erweitert.
-import { readJson, writeJson, ordnerInPapierkorb } from "./store.js";
+import { readJson, writeJson, ordnerInPapierkorb, mitAktuellem } from "./store.js";
 import { heuteIso, zeitstempel, chf } from "../util/format.js";
 import { redact } from "../util/redact.js";
 
 export const FALL_ART = ["schadenfall", "simulation"];
 export const FALL_STATUS = ["offen", "gemeldet", "in_bearbeitung", "abgerechnet", "abgelehnt", "abgeschlossen"];
 export const STATUS_TEXT = { offen: "offen", gemeldet: "gemeldet", in_bearbeitung: "in Bearbeitung", abgerechnet: "abgerechnet", abgelehnt: "abgelehnt", abgeschlossen: "abgeschlossen" };
+/** Offener Schadenfall (Simulationen zählen nicht). */
+export const istOffen = (f) => f.art === "schadenfall" && f.status !== "abgeschlossen";
 export const FACHPERSON_AB_CHF = 5000;
 export const REDLICHKEIT = "Angaben müssen der Wahrheit entsprechen; falsche Angaben gefährden die ganze Leistung.";
 const LEISTET = ["gedeckt", "teilweise", "bedingt"];
@@ -68,6 +70,7 @@ export async function fallInPapierkorb(host, fall, wer = "hand") {
 /** Speichern mit Prüfung; der ursprüngliche Sachverhalt darf sich nicht ändern. */
 export async function speichereFall(host, fall, { wer = "hand", aktion = "fall.geaendert", details = "", alt = null } = {}) {
   if (alt && alt.sachverhalt !== fall.sachverhalt) throw new Error("Der Sachverhalt wird nicht umgeschrieben. Bitte eine datierte Ergänzung hinzufügen.");
+  fall = await mitAktuellem(host, `faelle/${fall.id}/fall.json`, alt, fall);
   const fehler = pruefeFall(fall);
   if (fehler.length) throw new Error("Fall ungültig: " + fehler.join("; "));
   fall.geaendert = zeitstempel(); fall.geaendertVon = wer;

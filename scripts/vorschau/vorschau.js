@@ -16,6 +16,10 @@ for (const [pfad, t] of Object.entries(texte)) await host.writeText(pfad, t);
 for (const [pfad, f] of Object.entries(faelle)) { await host.mkdirp(pfad.replace(/fall\.json$/, "belege")); await host.writeText(pfad, JSON.stringify(f, null, 2)); }
 await writeJson(host, "_system/profil.json", profil, { wer: "app", aktion: "vorschau" });
 
+const einst = JSON.parse(await host.readText("_system/einstellungen.json"));
+einst.backup = { letztes: new Date().toISOString().slice(0, 10), ziel: "Vorschau" };
+await writeJson(host, "_system/einstellungen.json", einst, { wer: "app", aktion: "vorschau" });
+
 globalThis.VC_VORSCHAU = { host, exportHost };
 const band = document.createElement("div");
 band.className = "vorschau-band";

@@ -78,8 +78,8 @@
     { "id": "reise_assistance", "name": "Reise-Assistance (Personen)", "gruppe": "Reise", "art": "schaden", "suchbegriffe": ["Assistance", "Personenassistance", "Notrufzentrale"] },
     { "id": "mietauto_selbstbehalt", "name": "Selbstbehalt Mietauto", "gruppe": "Reise", "art": "schaden", "suchbegriffe": ["Mietfahrzeug", "Mietauto", "Selbstbehalt", "CDW"] },
 
-    { "id": "klausel_grobfahrlaessigkeit", "name": "Verzicht auf Kürzung bei Grobfahrlässigkeit", "gruppe": "Klauseln", "art": "schaden", "suchbegriffe": ["Grobfahrlässigkeit", "grobfahrlässig", "Regress", "Kürzung"] },
-    { "id": "klausel_neuwert", "name": "Entschädigung zum Neuwert", "gruppe": "Klauseln", "art": "schaden", "suchbegriffe": ["Neuwert", "Zeitwert", "Wiederbeschaffung"] },
-    { "id": "klausel_unterversicherungsverzicht", "name": "Verzicht auf Unterversicherung", "gruppe": "Klauseln", "art": "schaden", "suchbegriffe": ["Unterversicherung", "Unterversicherungsverzicht", "Versicherungssumme"] }
+    { "id": "klausel_grobfahrlaessigkeit", "name": "Verzicht auf Kürzung bei Grobfahrlässigkeit", "gruppe": "Klauseln", "art": "schaden", "keineDoppeldeckung": true, "suchbegriffe": ["Grobfahrlässigkeit", "grobfahrlässig", "Regress", "Kürzung"] },
+    { "id": "klausel_neuwert", "name": "Entschädigung zum Neuwert", "gruppe": "Klauseln", "art": "schaden", "keineDoppeldeckung": true, "suchbegriffe": ["Neuwert", "Zeitwert", "Wiederbeschaffung"] },
+    { "id": "klausel_unterversicherungsverzicht", "name": "Verzicht auf Unterversicherung", "gruppe": "Klauseln", "art": "schaden", "keineDoppeldeckung": true, "suchbegriffe": ["Unterversicherung", "Unterversicherungsverzicht", "Versicherungssumme"] }
   ]
 }

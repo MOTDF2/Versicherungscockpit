@@ -33,6 +33,7 @@ export async function exportieren(app, { erzwingen = false } = {}) {
     geschrieben.push(name);
   }
   if (geschrieben.length) await log(app.host, "app", "export", "Exportordner", geschrieben.join(", "));
+  app.exportFehler = null;
   app.letzterExport = { zeit: new Date(), dateien: geschrieben };
   return geschrieben;
 }

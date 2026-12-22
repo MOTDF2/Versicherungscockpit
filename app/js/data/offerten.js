@@ -3,6 +3,7 @@
 import { readJson } from "./store.js";
 import { kuendigung, plusTage } from "./fristen.js";
 import { heuteIso, chf, datum } from "../util/format.js";
+import { jahresPraemie } from "../util/periode.js";
 
 export const BEWERTUNG = ["besser", "gleich", "schlechter", "anders", "unklar"];
 const RANG = { gedeckt: 4, teilweise: 3, bedingt: 2, unklar: 1, nicht_gedeckt: 0 };
@@ -55,8 +56,8 @@ export function vergleiche(offerte, police, katalog, heute = heuteIso()) {
   const name = (id) => katalog.risiken.find((r) => r.id === id)?.name ?? id;
   const a = deckungen(police), n = deckungen(offerte);
   const zeilen = [];
-  const pa = police?.praemie?.total ?? null, pn = offerte.praemie?.total ?? null;
-  zeilen.push({ thema: "Prämie", bestehend: pa == null ? "–" : chf(pa), offerte: pn == null ? "–" : chf(pn),
+  const pa = jahresPraemie(police), pn = jahresPraemie(offerte);
+  zeilen.push({ thema: "Prämie pro Jahr", bestehend: pa == null ? "–" : chf(pa), offerte: pn == null ? "–" : chf(pn),
     bewertung: pa == null || pn == null ? "unklar" : pn < pa ? "besser" : pn > pa ? "schlechter" : "gleich", herkunft: "app" });
   const ids = [...new Set([...a.keys(), ...n.keys()])].sort((x, y) => name(x).localeCompare(name(y), "de"));
   for (const id of ids) {
